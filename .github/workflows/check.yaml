@@ -1,0 +1,102 @@
+name: Package checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      genefunnel_ref:
+        description: GeneFunnel branch, tag, or commit
+        default: main
+        type: string
+      imputefinder_ref:
+        description: ImputeFinder branch, tag, or commit
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}
+    runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [genefunnel, imputefinder]
+        config:
+          - os: ubuntu-latest
+            r: release
+          - os: macos-latest
+            r: release
+          - os: windows-latest
+            r: release
+          - os: ubuntu-latest
+            r: devel
+    env:
+      R_KEEP_PKG_SOURCE: "yes"
+      PACKAGE_DIR: ${{ matrix.package }}
+      BIOC_CHECK: ${{ matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'devel' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: thesis-support
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: eturkes/${{ matrix.package }}
+          ref: ${{ matrix.package == 'genefunnel' && (inputs.genefunnel_ref || 'main') || (inputs.imputefinder_ref || 'main') }}
+          persist-credentials: false
+          path: ${{ matrix.package }}
+      - name: Check repository boundaries
+        shell: python
+        run: |
+          import os, subprocess, sys
+          subprocess.run([sys.executable, "thesis-support/tools/test-boundaries.py"], check=True)
+          subprocess.run([sys.executable, "thesis-support/tools/check-boundaries.py",
+                          os.environ["PACKAGE_DIR"]], check=True)
+      - uses: r-lib/actions/setup-r@465b7d8e732ca3921382b1674c59bada9cbf3399 # v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@465b7d8e732ca3921382b1674c59bada9cbf3399 # v2
+        with:
+          working-directory: ${{ matrix.package }}
+          extra-packages: |
+            any::roxygen2
+            bioc::BiocCheck
+          install-pandoc: true
+      - name: Check generated source
+        working-directory: ${{ matrix.package }}
+        shell: Rscript {0}
+        run: |
+          if (file.exists("src/RcppExports.cpp")) Rcpp::compileAttributes()
+          roxygen2::roxygenise()
+          status <- system2("git", c("diff", "--exit-code", "--",
+              "DESCRIPTION", "NAMESPACE", "man", "R/RcppExports.R",
+              "src/RcppExports.cpp"))
+          stopifnot(status == 0L)
+      - name: Build and check the source package
+        shell: Rscript {0}
+        run: |
+          options(warn = 2)
+          args <- c("thesis-support/tools/check-package.R", Sys.getenv("PACKAGE_DIR"))
+          if (Sys.getenv("BIOC_CHECK") == "true") args <- c(args, "--bioc")
+          status <- system2(file.path(R.home("bin"), "Rscript"),
+              args)
+          stopifnot(status == 0L)
+      - name: Preserve check logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: checks-${{ matrix.package }}-${{ matrix.config.os }}-${{ matrix.config.r }}
+          path: thesis-support/.checks/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
