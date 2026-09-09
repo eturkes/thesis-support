@@ -63,6 +63,23 @@ Run the workflow manually with separate software revisions, or use the package `
 Package pushes do not trigger this support repository's workflow.
 The support repository must be published before hosted CI is available.
 
+## Collaborator Word drafts
+
+`tools/prepare-manuscript-docx.py` formats rendered manuscript DOCX files for collaborator review.
+It preserves manuscript text, table values, equation markup, and figure bytes while adding review formatting and enabling Track Changes.
+The script checks these invariants before saving. Its inline dependency specification pins `python-docx` for `uv run`.
+
+Run from this repository after rendering the R Markdown masters:
+
+```sh
+uv run tools/prepare-manuscript-docx.py ../genefunnel-publication/publication/article.docx ../genefunnel-publication/publication/genefunnel_manuscript.docx --project genefunnel
+uv run tools/prepare-manuscript-docx.py ../imputefinder-publication/publication/manuscript.docx ../imputefinder-publication/publication/imputefinder_manuscript.docx --project imputefinder
+```
+
+These commands replace the named review copies. Preserve annotated copies before refreshing them.
+The layout profiles require the current table inventories. After any content change, render and inspect every page before circulation.
+Archive returned reviewer files unchanged and merge accepted edits into the R Markdown masters.
+
 ## Local workspace material
 
 Existing check directories and generated files are retained under ignored `.artifacts/legacy/`.

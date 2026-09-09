@@ -6,3 +6,4 @@
 - Package source/build outputs stay separate; `.checks/` = disposable verification, `.artifacts/legacy/` = preserved local artifacts, both ignored.
 - Preserve independently buildable package repositories; keep their references package-facing. README owns boundary rationale.
 - Remote operations = owner-managed; configured CI is not evidence of a hosted pass.
+- Word review formatter = `uv run tools/prepare-manuscript-docx.py <rendered.docx> <review.docx> --project <genefunnel|imputefinder>`; README owns commands + review-copy handling; content invariants + full-page visual QA required.
