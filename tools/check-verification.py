@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 import re
 import sys
 
-from proof_backend import TOOLCHAIN, THEOREM_TYPES, check_proofs
+from proof_backend import TOOLCHAIN, THEOREM_TYPES, OBLIGATION_THEOREMS, check_proofs
 
 PLAN_FIELDS = {
     "schema_version", "package", "stage", "contract", "human_review",
@@ -48,7 +48,7 @@ def inspect_project(project: Path) -> dict:
     pin = read_object(project / "package-source.json")
     require(set(plan) == PLAN_FIELDS, "Unexpected or missing plan fields")
     require(type(plan["schema_version"]) is int and plan["schema_version"] in (1, 2),
-            "Only scaffold (1) and GF-01 model (2) schemas are supported")
+            "Only scaffold (1) and GF-01/GF-02 model (2) schemas are supported")
     model = plan["schema_version"] == 2
     require(plan["package"] in ("genefunnel", "imputefinder"), "Unknown package")
     require(pin.get("package") == plan["package"], "Package does not match source pin")
@@ -95,7 +95,7 @@ def inspect_project(project: Path) -> dict:
                 "Dependencies must refer to earlier obligations")
         require(len(dependencies) == len(set(dependencies)), "Duplicate dependencies")
         if model:
-            expected = list(THEOREM_TYPES) if identifier == "GF-01" else []
+            expected = OBLIGATION_THEOREMS.get(identifier, [])
             require(row["theorems"] == expected, f"Unsupported theorem mapping: {identifier}")
             require((row["status"] == "proved") == bool(expected),
                     f"Unsupported proof credit: {identifier}")
@@ -103,7 +103,8 @@ def inspect_project(project: Path) -> dict:
                 require(set(dependencies) <= proved, "Proved obligation has unproved dependencies")
                 proved.add(identifier)
         seen.add(identifier)
-    require(not model or proved == {"GF-01"}, "The GF-01 backend requires its exact obligation")
+    require(not model or proved == set(OBLIGATION_THEOREMS),
+            "The model backend requires its exact proved obligations")
     next_rows = [row for row in obligations if row["id"] == plan["next_obligation"]]
     require(len(next_rows) == 1 and next_rows[0]["status"] == "planned"
             and set(next_rows[0]["depends_on"]) <= proved, "Next obligation must be planned and unblocked")
@@ -126,7 +127,7 @@ def main() -> int:
             print(f'{plan["package"]}: scaffold OK; 0 checked theorems; not formally verified; '
                   f'next={plan["next_obligation"]}')
         else:
-            print(f'{plan["package"]}: ledger OK; 2 declared model theorems (not checked by ledger validation); '
+            print(f'{plan["package"]}: ledger OK; {len(plan["checked_theorems"])} declared model theorems (not checked by ledger validation); '
                   f'human review pending; production unproved; next={plan["next_obligation"]}')
         if args.require_proofs:
             if plan["schema_version"] == 1:

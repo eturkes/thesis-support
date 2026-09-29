@@ -1,4 +1,4 @@
-"""GF-01: fresh Lean kernel checking and an explicit exported-theorem audit."""
+"""GF-01/GF-02: fresh Lean kernel checking and an exact exported-theorem audit."""
 import hashlib
 import json
 import os
@@ -11,7 +11,7 @@ import tomllib
 TOOLCHAIN = "leanprover/lean4:v4.34.1"
 MATHLIB_REV = "d13f23b723b8a846827a245b89c10fc7d3f11612"
 ALLOWLIST = {"propext", "Classical.choice", "Quot.sound"}
-THEOREM_TYPES = {
+GF01_TYPES = {
     "GeneFunnel.Claims.exact_score_eq_spec":
         "forall (xs : List Rat), GeneFunnel.Spec.Admissible xs -> "
         "GeneFunnel.Impl.score xs = GeneFunnel.Spec.score xs",
@@ -19,8 +19,40 @@ THEOREM_TYPES = {
         "forall (xs : List Rat), GeneFunnel.Spec.Admissible xs -> "
         "(GeneFunnel.Impl.belowMean xs).length <= xs.length - 1",
 }
-EXAMPLES = ["GeneFunnel.Examples.boundary_checks"]
-MODULES = ["Spec", "Impl.Kernel", "Proof.Equivalence", "Claims", "Examples"]
+GF02_TYPES = {
+    "GeneFunnel.Claims.score_bounds":
+        "forall (xs : List Rat), GeneFunnel.Spec.Admissible xs -> "
+        "0 <= GeneFunnel.Spec.score xs /\\ GeneFunnel.Spec.score xs <= xs.sum",
+    "GeneFunnel.Claims.permutation_invariant":
+        "forall (xs ys : List Rat), GeneFunnel.Spec.Admissible xs -> List.Perm xs ys -> "
+        "GeneFunnel.Spec.score xs = GeneFunnel.Spec.score ys",
+    "GeneFunnel.Claims.nonnegative_scaling":
+        "forall (xs : List Rat) (c : Rat), GeneFunnel.Spec.Admissible xs -> 0 <= c -> "
+        "GeneFunnel.Spec.score (xs.map (fun x => c * x)) = c * GeneFunnel.Spec.score xs",
+    "GeneFunnel.Claims.equal_values_total":
+        "forall (n : Nat) (a : Rat), 2 <= n -> 0 <= a -> "
+        "GeneFunnel.Spec.score (List.replicate n a) = (n : Rat) * a",
+    "GeneFunnel.Claims.single_positive_zero":
+        "forall (xs : List Rat), GeneFunnel.Spec.Admissible xs -> "
+        "(xs.filter (fun x => decide (0 < x))).length <= 1 -> GeneFunnel.Spec.score xs = 0",
+    "GeneFunnel.Claims.translation":
+        "forall (xs : List Rat) (c : Rat), GeneFunnel.Spec.Admissible xs -> 0 <= c -> "
+        "GeneFunnel.Spec.score (xs.map (fun x => x + c)) = "
+        "GeneFunnel.Spec.score xs + (xs.length : Rat) * c",
+    "GeneFunnel.Claims.coordinatewise_monotone":
+        "forall (xs ys : List Rat), GeneFunnel.Spec.Admissible xs -> "
+        "List.Forall₂ (fun x y => x <= y) xs ys -> "
+        "GeneFunnel.Spec.score xs <= GeneFunnel.Spec.score ys",
+    "GeneFunnel.Claims.concave":
+        "forall (xs ys : List Rat) (t : Rat), GeneFunnel.Spec.Admissible xs -> "
+        "GeneFunnel.Spec.Admissible ys -> xs.length = ys.length -> 0 <= t -> t <= 1 -> "
+        "t * GeneFunnel.Spec.score xs + (1 - t) * GeneFunnel.Spec.score ys <= "
+        "GeneFunnel.Spec.score (List.zipWith (fun x y => t * x + (1 - t) * y) xs ys)",
+}
+THEOREM_TYPES = GF01_TYPES | GF02_TYPES
+OBLIGATION_THEOREMS = {"GF-01": list(GF01_TYPES), "GF-02": list(GF02_TYPES)}
+EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property_checks"]
+MODULES = ["Spec", "Impl.Kernel", "Proof.Equivalence", "Proof.Properties", "Claims", "Examples"]
 FLAGS = ["--trust=0", "-DautoImplicit=false", "-DwarningAsError=true"]
 REPLAY = ["leanchecker", "--fresh", "Examples"]
 
@@ -165,9 +197,9 @@ def check_proofs(project: Path) -> dict:
     # A receipt records this invocation; the gate never accepts a previous receipt as proof.
     hashes = {name: hashlib.sha256(content).hexdigest() for name, content in sources.items()}
     report = {
-        "scope": "GF-01 exact rational model; human approval and production refinement pending",
+        "scope": "GF-01 + GF-02 exact rational model; human approval and production refinement pending",
         "toolchain": TOOLCHAIN, "lean_version": version, "lean_flags": FLAGS,
-        "kernel_replay": REPLAY,
+        "kernel_replay": REPLAY, "obligations": OBLIGATION_THEOREMS,
         "dependencies": pins, "source_sha256": hashes,
         "software_pin": json.loads(regular_file(project / "package-source.json")),
         "backend_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

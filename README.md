@@ -3,7 +3,7 @@
 This repository owns development automation for the separate GeneFunnel and ImputeFinder R packages.
 It is not a Bioconductor software package.
 The research direction is now [formally verified algorithms with small reviewable contracts](verification/README.md).
-GeneFunnel has two checked exact-model properties; ImputeFinder remains at the scaffold stage.
+GeneFunnel has ten checked exact-model theorems across GF-01 and GF-02; ImputeFinder remains at the scaffold stage.
 Neither production package is formally verified. Human specification approval remains pending.
 
 ## Repository boundaries

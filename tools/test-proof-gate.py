@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression and mutation controls for the GF-01 proof gate (Python 3.11+)."""
+"""Regression and mutation controls for the GF-01/GF-02 proof gate (Python 3.11+)."""
 import argparse
 import importlib
 import importlib.util
@@ -42,6 +42,35 @@ class AuditParser(unittest.TestCase):
                 backend().parse_axioms(f"'Claim' depends on axioms: [{axiom}]", ["Claim"])
 
 
+GF02_NAMES = [
+    "GeneFunnel.Claims.score_bounds",
+    "GeneFunnel.Claims.permutation_invariant",
+    "GeneFunnel.Claims.nonnegative_scaling",
+    "GeneFunnel.Claims.equal_values_total",
+    "GeneFunnel.Claims.single_positive_zero",
+    "GeneFunnel.Claims.translation",
+    "GeneFunnel.Claims.coordinatewise_monotone",
+    "GeneFunnel.Claims.concave",
+]
+
+
+class GF02Registry(unittest.TestCase):
+    def test_complete_property_registry(self):
+        self.assertEqual(list(backend().THEOREM_TYPES)[2:], GF02_NAMES)
+
+    def test_property_sources_are_freshly_compiled(self):
+        self.assertIn("Proof.Properties", backend().MODULES)
+        self.assertIn("GeneFunnel.Examples.property_checks", backend().EXAMPLES)
+
+    def test_property_types_and_axioms_are_audited(self):
+        audit = backend().audit_source()
+        for name in GF02_NAMES:
+            with self.subTest(theorem=name):
+                self.assertIn(f"#check ({name} : ", audit)
+                self.assertIn(f"#print axioms {name}", audit)
+                self.assertIn(f"env.find? `{name}", audit)
+
+
 class ModelLedger(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -56,16 +85,18 @@ class ModelLedger(unittest.TestCase):
             "contract": "CONTRACT.md", "human_review": "pending",
             "proof_toolchain": "leanprover/lean4:v4.34.1",
             "checked_theorems": ["GeneFunnel.Claims.exact_score_eq_spec",
-                                 "GeneFunnel.Claims.below_mean_count_bound"],
-            "implementation_connection": "unproved", "next_obligation": "GF-02",
+                                 "GeneFunnel.Claims.below_mean_count_bound", *GF02_NAMES],
+            "implementation_connection": "unproved", "next_obligation": "GF-03",
             "obligations": [
                 {"id": "GF-01", "status": "proved", "claim": "Exact kernel equivalence.",
                  "source_files": ["src/calculateScores.cpp"], "depends_on": [],
                  "theorems": ["GeneFunnel.Claims.exact_score_eq_spec",
                               "GeneFunnel.Claims.below_mean_count_bound"]},
-                {"id": "GF-02", "status": "planned", "claim": "Further exact properties.",
+                {"id": "GF-02", "status": "proved", "claim": "Exact score properties.",
                  "source_files": ["inst/SCIENTIFIC_SPEC.md"], "depends_on": ["GF-01"],
-                 "theorems": []}]}
+                 "theorems": list(GF02_NAMES)},
+                {"id": "GF-03", "status": "planned", "claim": "Observation policies.",
+                 "source_files": ["R/genefunnel.R"], "depends_on": ["GF-01"], "theorems": []}]}
 
     def inspect(self):
         (self.root / "verification/status.json").write_text(json.dumps(self.plan))
@@ -94,10 +125,17 @@ class ModelLedger(unittest.TestCase):
 
     def test_no_proof_credit_for_another_obligation(self):
         backend()
+        original = json.dumps(self.plan)
         self.plan["obligations"][0]["id"] = "GF-03"
         self.plan["obligations"][1]["depends_on"] = ["GF-03"]
         with self.assertRaises(ValueError):
             self.inspect()
+        for source, destination in [(0, 1), (1, 0)]:
+            self.plan = json.loads(original)
+            rows = self.plan["obligations"]
+            rows[destination]["theorems"].append(rows[source]["theorems"].pop())
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "Unsupported theorem mapping"):
+                self.inspect()
 
 
 class RealProofControls(unittest.TestCase):
@@ -105,7 +143,7 @@ class RealProofControls(unittest.TestCase):
         if PROJECT is None:
             self.skipTest("Use --project to run real Lean mutation controls")
         self.b = backend()
-        temporary = tempfile.TemporaryDirectory(prefix="gf01-mutation-")
+        temporary = tempfile.TemporaryDirectory(prefix="genefunnel-mutation-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         shutil.copy2(PROJECT / "package-source.json", self.root)
@@ -169,6 +207,45 @@ class RealProofControls(unittest.TestCase):
     def test_mean_ties_cannot_enter_below_set(self):
         self.replace("Impl/Kernel.lean", "x < xs.sum", "x <= xs.sum")
         with self.assertRaisesRegex(ValueError, "Equivalence|Examples"):
+            self.check()
+
+    def test_missing_gf02_declarations(self):
+        source = (self.root / "verification/Claims.lean").read_text()
+        for name in GF02_NAMES:
+            with self.subTest(theorem=name):
+                short = name.rsplit(".", 1)[1]
+                self.replace("Claims.lean", f"theorem {short}", f"theorem renamed_{short}")
+                try:
+                    with self.assertRaisesRegex(ValueError, "Audit"):
+                        self.check()
+                finally:
+                    (self.root / "verification/Claims.lean").write_text(source)
+
+    def test_gf02_false_preconditions(self):
+        source = (self.root / "verification/Claims.lean").read_text()
+        for name in GF02_NAMES:
+            with self.subTest(theorem=name):
+                short = name.rsplit(".", 1)[1]
+                self.replace("Claims.lean", f"theorem {short} (",
+                             f"theorem {short} (_extra : False) (")
+                try:
+                    with self.assertRaisesRegex(ValueError, "Audit"):
+                        self.check()
+                finally:
+                    (self.root / "verification/Claims.lean").write_text(source)
+
+    def test_gf02_definition_is_not_a_theorem(self):
+        self.replace("Claims.lean", "theorem concave", "def concave")
+        with self.assertRaisesRegex(ValueError, "Definition `concave` is a proposition"):
+            self.check()
+        # Opaque declarations reach the kind audit; ordinary definitions fail the earlier linter.
+        self.replace("Claims.lean", "def concave", "opaque concave")
+        with self.assertRaisesRegex(ValueError, "Missing theorem declaration"):
+            self.check()
+
+    def test_wrong_mixture_example(self):
+        self.replace("Examples.lean", "(1 / 3, 4)", "(1 / 3, 5)")
+        with self.assertRaisesRegex(ValueError, "Examples"):
             self.check()
 
 

@@ -1,7 +1,7 @@
 # Support scope
 
 - Owner = shared gates, CI, repository-boundary policy + maintenance tooling; software/publication sources stay in sibling repos.
-- Formal-verification policy = `verification/README.md`; project contracts + obligation ledgers live in sibling publication repos. GF-01 = two checked rational-model theorems; ImputeFinder = scaffold. Human approval + production correspondence remain pending.
+- Formal-verification policy = `verification/README.md`; project contracts + obligation ledgers live in sibling publication repos. GF-01 = two checked rational-model theorems; GF-02 = eight checked exact score-property theorems; GF-03 = next; ImputeFinder = scaffold. Human approval + production correspondence remain pending.
 - Ledger gate = `python3 tools/test-verification.py`; `python3 tools/check-verification.py ../genefunnel-publication ../imputefinder-publication`. GF proof gate = `python3 tools/check-verification.py ../genefunnel-publication --require-proofs`; regression + real mutation gate = `python3 tools/test-proof-gate.py --project ../genefunnel-publication`. Python >=3.11; setup = publication `verification/README.md`. ImputeFinder proof-required checks must fail.
 - Proof policy = fresh source builds + exact theorem types/kinds + transitive axiom audit + `leanchecker --fresh Examples`. Receipts identify inputs; they never replace rerunning the gate. HTML-only narrative render = `Rscript tools/render-verification-drafts.R`.
 - Gate = `python3 tools/test-boundaries.py`; `python3 tools/check-boundaries.py ../genefunnel ../imputefinder`; `Rscript tools/check-package.R ../<package> [--bioc]`.
