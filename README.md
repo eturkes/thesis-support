@@ -3,7 +3,8 @@
 This repository owns development automation for the separate GeneFunnel and ImputeFinder R packages.
 It is not a Bioconductor software package.
 The research direction is now [formally verified algorithms with small reviewable contracts](verification/README.md).
-Neither algorithm is formally verified yet; proof workspaces remain in the publication repositories.
+GeneFunnel has two checked exact-model properties; ImputeFinder remains at the scaffold stage.
+Neither production package is formally verified. Human specification approval remains pending.
 
 ## Repository boundaries
 
@@ -25,7 +26,7 @@ Bioconductor guidance: [package submissions](https://contributions.bioconductor.
 and [documentation and data recipes](https://contributions.bioconductor.org/docs.html).
 The boundary gate enforces this workspace's stricter separation policy. It does not certify submission eligibility.
 
-## Verification planning
+## Verification gates
 
 The [shared workflow](verification/README.md) separates scaffold checks, model proofs, and production integration.
 Run these structural checks from this repository:
@@ -35,8 +36,17 @@ python3 tools/test-verification.py
 python3 tools/check-verification.py ../genefunnel-publication ../imputefinder-publication
 ```
 
-Add `--require-proofs` to the second command to require proof evidence; it must fail at the current scaffold stage.
-No planning check certifies mathematical correctness.
+Ledger checks do not certify mathematical correctness. Use Python 3.11 or later for these tools.
+Prepare the pinned Lean dependencies with the GeneFunnel verification guide, then run:
+
+```sh
+python3 tools/check-verification.py ../genefunnel-publication --require-proofs
+python3 tools/test-proof-gate.py --project ../genefunnel-publication
+```
+
+The proof gate rebuilds sources, checks theorem types and axioms, and replays imported declarations into an empty kernel environment.
+Adding `--require-proofs` for ImputeFinder still fails because it has no checked proofs.
+CI runs ledger and parser regression tests, not the publication-owned Lean proof workspace.
 
 ## Package and empirical checks
 

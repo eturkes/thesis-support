@@ -23,15 +23,17 @@ concurrency:
 
 jobs:
   verification-plan:
-    name: Verification-plan tests (not proofs)
+    name: Verification-gate regression tests (not proofs)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Test scaffold validation and proof-claim rejection
-        run: python3 tools/test-verification.py
+      - name: Test ledger validation, theorem registry, and axiom rejection
+        run: |
+          python3 tools/test-verification.py
+          python3 tools/test-proof-gate.py AuditParser ModelLedger
 
   check:
     name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}

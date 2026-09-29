@@ -4,9 +4,10 @@ The target contribution is machine-checked algorithm correctness with a small, h
 GeneFunnel and ImputeFinder remain separate methods and articles.
 Their biological questions explain the contracts; empirical evaluations test usefulness, not theorem validity.
 
-**Current status: scaffold only. Neither algorithm nor either R package is formally verified.**
-There are no checked theorems, approved formal specifications, or implemented proof gates in these workspaces.
-Existing tests, numerical checks, informal mathematical arguments, and evidence replay remain separate forms of evidence.
+**Current status: GF-01 has two checked exact-model theorems. ImputeFinder remains at the scaffold stage.**
+Neither R package is formally verified. Human approval of both formal specifications remains pending.
+GeneFunnel's proofs cover computational-form equivalence and the below-mean count bound over the initial rational domain.
+Existing tests, numerical checks, informal arguments for other properties, and scientific replay remain separate forms of evidence.
 
 ## Start here
 
@@ -15,16 +16,16 @@ Existing tests, numerical checks, informal mathematical arguments, and evidence 
 | GeneFunnel | [Exact score and implementation boundary](../../genefunnel-publication/verification/README.md) | [status.json](../../genefunnel-publication/verification/status.json) |
 | ImputeFinder | [Fixed-cutoff routing and retention](../../imputefinder-publication/verification/README.md) | [status.json](../../imputefinder-publication/verification/status.json) |
 
-Each publication repository owns three files under `verification/`: `README.md`, `CONTRACT.md`, and `status.json`.
+Each publication repository owns its contract, obligation ledger, and any proof sources under `verification/`.
 Its existing `package-source.json` identifies the evaluated software revision. The ledger maps obligations to source files at that revision.
 A source-file map identifies intended correspondence; it is not a proof of correspondence.
 Shared verification policy and tooling live here. Package repositories remain independently buildable and unchanged.
 
 ## Small human review, expandable AI proof work
 
-Use Lean 4 for the first formalization. Pin the toolchain and dependency revisions when adding the first executable proof workspace.
-No Lean project or dependency installation is required for this planning stage.
-Add the following layout inside each publication's `verification/` directory as the relevant work starts:
+GeneFunnel pins Lean 4.34.1 and Mathlib revision `d13f23b723b8a846827a245b89c10fc7d3f11612`.
+Its lockfile pins all transitive dependencies. ImputeFinder requires no proof-tool installation at its scaffold stage.
+Use this layout inside each publication's `verification/` directory:
 
 ```text
 Spec.lean         independent data model, assumptions, and output contract
@@ -56,12 +57,14 @@ Examples complement the universal theorem; they do not replace it.
 
 | Stage | Required evidence | Permitted description |
 |---|---|---|
-| 0. Scaffold | Draft contracts, ordered obligations, explicit gaps | Working toward formally verified algorithms; current stage |
+| 0. Scaffold | Draft contracts, ordered obligations, explicit gaps | Working toward formally verified algorithms |
 | 1. Specified | Human-reviewed formal definitions and theorem statements; meaningful input witnesses | Formal specification available; correctness proof pending |
 | 2. Model verified | Nonempty named theorem set; reproducible kernel checking; dependency and axiom audit | Named exact-model properties are machine-checked under listed assumptions |
 | 3. Production connected | Execution of the verified kernel, or a machine-checked refinement to the shipped implementation | Only the named production properties covered by that connection |
 | 4. Extended | One additional property or optimization at a time, with the same checks | Only the expanded scope actually established |
 
+Machine checking can precede human approval. GeneFunnel's `model_checked` ledger status records that technical result, not completion of human review.
+The stage table does not authorize skipping specification approval or production correspondence.
 For each iteration, select the ledger's next obligation and keep the others unchanged.
 Write an informal proof strategy and test the contract against counterexamples before formalizing.
 Implement the algorithm and proof, then run the pinned checker and audit the exported theorem dependencies.
@@ -69,12 +72,12 @@ Record the exact specification, implementation, toolchain, and dependency revisi
 Review the small specification diff and remaining integration gaps before updating the article's claims.
 Preserve unsuccessful attempts as unresolved obligations, not admitted proofs in a claimed result.
 
-Start with `IF-01` to exercise the discrete routing workflow without numerical integration.
-Develop `GF-01` separately as the first algebraic kernel. Neither obligation changes package defaults.
+GeneFunnel's first algebraic kernel, `GF-01`, is checked; `GF-02` is next.
+ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
 
-A future proof gate must check every exported correctness theorem, not merely build an empty project.
+The proof gate must check every exported correctness theorem, not merely build an empty project.
 It must reject missing declarations, admitted proofs, and any unexpected transitive axiom dependencies.
 The initial axiom allowlist is a subset of `propext`, `Classical.choice`, and `Quot.sound`.
 Custom correctness axioms, `sorryAx`, and native-computation axioms are outside this policy.
@@ -94,21 +97,32 @@ Do not call the R packages verified while this connection remains unproved.
 Formal correctness also does not establish biological validity, a missingness mechanism, pathway activation, statistical calibration, or superior performance.
 Keep the existing scientific evaluations and unfavorable results for those separate questions.
 
-## Checks at this stage
+## Executable checks
 
 From `thesis-support/`:
 
 ```sh
 python3 tools/test-verification.py
 python3 tools/check-verification.py ../genefunnel-publication ../imputefinder-publication
-python3 tools/check-verification.py ../genefunnel-publication ../imputefinder-publication --require-proofs
+python3 tools/check-verification.py ../genefunnel-publication --require-proofs
+python3 tools/test-proof-gate.py --project ../genefunnel-publication
 ```
 
-The first two commands check the planning structure. The third must exit with status 1 because no proof checker exists yet.
-The structural checker validates ledger shape, source-pin format, dependency order, and the presence of the draft contract.
-It does not verify contract semantics, source correspondence, proof validity, or human approval.
-Schema version 1 admits scaffold plans only. Add an actual proof-checking backend before extending the schema to record checked results.
-CI runs checker regression tests; it is not a formal-verification badge or evidence of a hosted pass.
+Use Python 3.11 or later. Prepare Lean dependencies with GeneFunnel's verification guide before running the final two commands.
+The first two commands validate ledger shape, source-pin format, dependency order, and the presence of the contract.
+They do not verify contract semantics, source correspondence, proof validity, or human approval.
+Schema 1 admits scaffold plans only. Schema 2 admits only the implemented GF-01 theorem registry, with human approval and production correspondence pending.
+`--require-proofs` invokes `tools/proof_backend.py`, which checks source pins and compiles all local modules from a fresh snapshot.
+The backend ignores project build products and saved receipts. It checks exact theorem types, declaration kinds, and transitive axiom dependencies.
+It then runs `leanchecker --fresh Examples` on the new build, replaying the imported declaration closure into an empty kernel environment.
+This is a second use of the same Lean kernel, not an independently implemented verifier.
+The generated audit, backend, toolchain, dependencies, specification, and output definitions remain part of the review and trust boundary.
+Dependency binaries may come from the Mathlib cache; replay checks their logical declarations rather than relying only on their serialized contents.
+Compiler execution, dependency build hooks, and the host environment remain trusted where relevant; this is not a hostile-code sandbox.
+The ignored `.checks/proof-report.json` records source hashes and the invocation's results. A previous report never satisfies the gate.
+The mutation suite covers missing/admitted proofs, false preconditions, transitive custom axioms, changed coefficients, ties, and stale build products.
+Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
+CI runs the 11 scaffold tests and eight proof-registry/parser tests without Lean; it is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
 
@@ -122,5 +136,5 @@ The renderer accepts an optional workspace path when the repositories are not si
 ## Design references
 
 The [verified mesh-intersection project](https://github.com/schildep/verified-3d-mesh-intersection) demonstrates specification-led iteration and explicit theorem/axiom checks.
-This scaffold adopts that organization, not its proof results or claimed review size.
+This workflow adopts that organization, not its proof results or claimed review size.
 Lean documents its foundational assumptions in [Axioms and Computation](https://lean-lang.org/theorem_proving_in_lean4/Axioms-and-Computation/).

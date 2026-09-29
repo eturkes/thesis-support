@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Validate stage-zero plans. This command does not check mathematical proofs."""
+"""Validate verification ledgers; --require-proofs runs the pinned proof backend."""
 import argparse
 import json
 from pathlib import Path, PurePosixPath
 import re
 import sys
+
+from proof_backend import TOOLCHAIN, THEOREM_TYPES, check_proofs
 
 PLAN_FIELDS = {
     "schema_version", "package", "stage", "contract", "human_review",
@@ -45,20 +47,24 @@ def inspect_project(project: Path) -> dict:
     plan = read_object(project / "verification/status.json")
     pin = read_object(project / "package-source.json")
     require(set(plan) == PLAN_FIELDS, "Unexpected or missing plan fields")
-    require(type(plan["schema_version"]) is int and plan["schema_version"] == 1,
-            "Only scaffold schema version 1 is supported")
+    require(type(plan["schema_version"]) is int and plan["schema_version"] in (1, 2),
+            "Only scaffold (1) and GF-01 model (2) schemas are supported")
+    model = plan["schema_version"] == 2
     require(plan["package"] in ("genefunnel", "imputefinder"), "Unknown package")
     require(pin.get("package") == plan["package"], "Package does not match source pin")
     for field in ("commit", "tree"):
         require(isinstance(pin.get(field), str)
                 and re.fullmatch(r"[0-9a-f]{40}", pin[field]) is not None,
                 f"Source pin requires a full Git {field}")
-    # A metadata edit must never substitute for a future proof-checking backend.
+    # Ledger validation never substitutes for running the proof backend.
     for field, expected in {
-        "stage": "scaffold", "human_review": "pending", "proof_toolchain": None,
-        "checked_theorems": [], "implementation_connection": "unproved",
+        "stage": "model_checked" if model else "scaffold", "human_review": "pending",
+        "proof_toolchain": TOOLCHAIN if model else None,
+        "checked_theorems": list(THEOREM_TYPES) if model else [],
+        "implementation_connection": "unproved",
     }.items():
         require(plan[field] == expected, f"Unsupported proof/review claim: {field}")
+    require(not model or plan["package"] == "genefunnel", "No model backend for this package")
     require(plan["contract"] == "CONTRACT.md", "Contract must be CONTRACT.md")
     contract = project / "verification" / plan["contract"]
     require(contract.is_file() and not contract.is_symlink(), "Missing regular contract file")
@@ -67,15 +73,17 @@ def inspect_project(project: Path) -> dict:
     require(isinstance(obligations, list) and bool(obligations), "No planned obligations")
     prefix = "GF" if plan["package"] == "genefunnel" else "IF"
     seen = set()
+    proved = set()
     for row in obligations:
-        require(isinstance(row, dict) and set(row) == OBLIGATION_FIELDS,
+        require(isinstance(row, dict) and set(row) == OBLIGATION_FIELDS | ({"theorems"} if model else set()),
                 "Unexpected or missing obligation fields")
         identifier = row["id"]
         require(isinstance(identifier, str)
                 and re.fullmatch(prefix + r"-\d{2}", identifier) is not None,
                 "Invalid obligation ID")
         require(identifier not in seen, f"Duplicate obligation: {identifier}")
-        require(row["status"] in ("planned", "deferred"), f"Unsupported status: {identifier}")
+        require(row["status"] in (("planned", "deferred", "proved") if model else ("planned", "deferred")),
+                f"Unsupported status: {identifier}")
         require(isinstance(row["claim"], str) and bool(row["claim"].strip()), "Empty claim")
         sources = row["source_files"]
         require(isinstance(sources, list) and bool(sources)
@@ -86,10 +94,19 @@ def inspect_project(project: Path) -> dict:
                 and all(isinstance(dep, str) and dep in seen for dep in dependencies),
                 "Dependencies must refer to earlier obligations")
         require(len(dependencies) == len(set(dependencies)), "Duplicate dependencies")
+        if model:
+            expected = list(THEOREM_TYPES) if identifier == "GF-01" else []
+            require(row["theorems"] == expected, f"Unsupported theorem mapping: {identifier}")
+            require((row["status"] == "proved") == bool(expected),
+                    f"Unsupported proof credit: {identifier}")
+            if row["status"] == "proved":
+                require(set(dependencies) <= proved, "Proved obligation has unproved dependencies")
+                proved.add(identifier)
         seen.add(identifier)
+    require(not model or proved == {"GF-01"}, "The GF-01 backend requires its exact obligation")
     next_rows = [row for row in obligations if row["id"] == plan["next_obligation"]]
     require(len(next_rows) == 1 and next_rows[0]["status"] == "planned"
-            and not next_rows[0]["depends_on"], "Next obligation must be planned and unblocked")
+            and set(next_rows[0]["depends_on"]) <= proved, "Next obligation must be planned and unblocked")
     return plan
 
 
@@ -97,20 +114,33 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("projects", type=Path, nargs="+", help="Publication repository paths")
     parser.add_argument("--require-proofs", action="store_true",
-                        help="Fail until an actual proof-checking backend is implemented")
+                        help="Rebuild and audit named model theorems; fail for scaffold-only projects")
     args = parser.parse_args()
     try:
         plans = [inspect_project(project) for project in args.projects]
     except (OSError, ValueError) as error:
         print(f"Invalid verification plan: {error}", file=sys.stderr)
         return 1
-    for plan in plans:
-        print(f'{plan["package"]}: scaffold OK; 0 checked theorems; not formally verified; '
-              f'next={plan["next_obligation"]}')
-    if args.require_proofs:
-        print("No proof checker is implemented. Scaffold checks cannot establish verification.",
-              file=sys.stderr)
-        return 1
+    for project, plan in zip(args.projects, plans):
+        if plan["schema_version"] == 1:
+            print(f'{plan["package"]}: scaffold OK; 0 checked theorems; not formally verified; '
+                  f'next={plan["next_obligation"]}')
+        else:
+            print(f'{plan["package"]}: ledger OK; 2 declared model theorems (not checked by ledger validation); '
+                  f'human review pending; production unproved; next={plan["next_obligation"]}')
+        if args.require_proofs:
+            if plan["schema_version"] == 1:
+                print(f'No proof checker is implemented for {plan["package"]} at its scaffold stage.',
+                      file=sys.stderr)
+                return 1
+            try:
+                report = check_proofs(project)
+            except (OSError, ValueError) as error:
+                print(f"Proof check failed: {error}", file=sys.stderr)
+                return 1
+            print(f'{plan["package"]}: kernel check + axiom audit + fresh replay passed; '
+                  f'{len(report["theorems"])} model theorems; boundary examples checked; '
+                  'human review pending; production unproved')
     return 0
 
 
