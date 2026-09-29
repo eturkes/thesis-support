@@ -2,6 +2,8 @@
 
 This repository owns development automation for the separate GeneFunnel and ImputeFinder R packages.
 It is not a Bioconductor software package.
+The research direction is now [formally verified algorithms with small reviewable contracts](verification/README.md).
+Neither algorithm is formally verified yet; proof workspaces remain in the publication repositories.
 
 ## Repository boundaries
 
@@ -9,8 +11,8 @@ It is not a Bioconductor software package.
 |---|---|
 | `genefunnel` | GeneFunnel software, standard package documentation, tests, examples, and small fixtures |
 | `imputefinder` | ImputeFinder software, standard package documentation, tests, examples, and small fixtures |
-| `genefunnel-publication` | GeneFunnel manuscript, research inputs, analyses, evidence, and publication reviews |
-| `imputefinder-publication` | ImputeFinder manuscript, research inputs, analyses, evidence, and publication reviews |
+| `genefunnel-publication` | GeneFunnel manuscript, verification contract and obligations, research evidence, and publication reviews |
+| `imputefinder-publication` | ImputeFinder manuscript, verification contract and obligations, research evidence, and publication reviews |
 | `thesis-support` | Shared check and rendering tools, CI, and repository-boundary enforcement |
 
 Keep these repositories as siblings. Package repositories must remain independently buildable.
@@ -23,7 +25,20 @@ Bioconductor guidance: [package submissions](https://contributions.bioconductor.
 and [documentation and data recipes](https://contributions.bioconductor.org/docs.html).
 The boundary gate enforces this workspace's stricter separation policy. It does not certify submission eligibility.
 
-## Verification
+## Verification planning
+
+The [shared workflow](verification/README.md) separates scaffold checks, model proofs, and production integration.
+Run these structural checks from this repository:
+
+```sh
+python3 tools/test-verification.py
+python3 tools/check-verification.py ../genefunnel-publication ../imputefinder-publication
+```
+
+Add `--require-proofs` to the second command to require proof evidence; it must fail at the current scaffold stage.
+No planning check certifies mathematical correctness.
+
+## Package and empirical checks
 
 From this repository, with package dependencies and Python 3.10 or later installed:
 

@@ -1,6 +1,8 @@
 # Support scope
 
 - Owner = shared gates, CI, repository-boundary policy + maintenance tooling; software/publication sources stay in sibling repos.
+- Formal-verification policy = `verification/README.md`; project contracts + obligation ledgers live in sibling publication repos. Stage 0 = no checked proofs; preserve exact-model/production/scientific-validity distinctions.
+- Planning gate = `python3 tools/test-verification.py`; `python3 tools/check-verification.py ../genefunnel-publication ../imputefinder-publication`; `--require-proofs` must fail until a real proof backend exists. HTML-only narrative render = `Rscript tools/render-verification-drafts.R`.
 - Gate = `python3 tools/test-boundaries.py`; `python3 tools/check-boundaries.py ../genefunnel ../imputefinder`; `Rscript tools/check-package.R ../<package> [--bioc]`.
 - Publication migration gate = `python3 tools/check-publications.py genefunnel imputefinder`; requires publication dependencies + clean pinned software revisions; fresh evidence stays in disposable copies.
 - Package source/build outputs stay separate; `.checks/` = disposable verification, `.artifacts/legacy/` = preserved local artifacts, both ignored.
