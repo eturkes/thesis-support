@@ -1,4 +1,4 @@
-"""GF-01/GF-02: fresh Lean kernel checking and an exact exported-theorem audit."""
+"""GF-01/GF-02/GF-03: fresh Lean kernel checking and an exact exported-theorem audit."""
 import hashlib
 import json
 import os
@@ -7,6 +7,9 @@ import re
 import subprocess
 import tempfile
 import tomllib
+
+from observation_registry import GF03_TYPES
+from numerical_registry import SUPPORTING_TYPES
 
 TOOLCHAIN = "leanprover/lean4:v4.34.1"
 MATHLIB_REV = "d13f23b723b8a846827a245b89c10fc7d3f11612"
@@ -49,10 +52,15 @@ GF02_TYPES = {
         "t * GeneFunnel.Spec.score xs + (1 - t) * GeneFunnel.Spec.score ys <= "
         "GeneFunnel.Spec.score (List.zipWith (fun x y => t * x + (1 - t) * y) xs ys)",
 }
-THEOREM_TYPES = GF01_TYPES | GF02_TYPES
-OBLIGATION_THEOREMS = {"GF-01": list(GF01_TYPES), "GF-02": list(GF02_TYPES)}
-EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property_checks"]
-MODULES = ["Spec", "Impl.Kernel", "Proof.Equivalence", "Proof.Properties", "Claims", "Examples"]
+THEOREM_TYPES = GF01_TYPES | GF02_TYPES | GF03_TYPES
+ALL_THEOREM_TYPES = THEOREM_TYPES | SUPPORTING_TYPES
+OBLIGATION_THEOREMS = {"GF-01": list(GF01_TYPES), "GF-02": list(GF02_TYPES), "GF-03": list(GF03_TYPES)}
+EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property_checks",
+            "GeneFunnel.Examples.observation_checks", "GeneFunnel.Examples.validation_checks",
+            "GeneFunnel.Numerical.boundary_checks", "GeneFunnel.Numerical.coverage_boundary_gap"]
+MODULES = ["Spec", "ObservationSpec", "Impl.Kernel", "Impl.Observation", "Impl.Numerical",
+           "Proof.Equivalence", "Proof.Properties", "Proof.Observation", "Proof.Numerical",
+           "Proof.NumericalExamples", "Claims", "Examples"]
 FLAGS = ["--trust=0", "-DautoImplicit=false", "-DwarningAsError=true"]
 REPLAY = ["leanchecker", "--fresh", "Examples"]
 
@@ -107,11 +115,12 @@ def source_snapshot(root: Path) -> dict[str, bytes]:
                               r"run_cmd\b|run_elab\b|syntax\b|macro\b|elab\b|attribute\b)|"
                               r"\b(?:unsafe|partial|native_decide|implemented_by|extern)\b", text),
                 f"Unsupported trust/execution construct in {name}")
-        if name == "Spec.lean":
+        if name in ("Spec.lean", "ObservationSpec.lean"):
             imports = re.findall(r"(?m)^import\s+([^\n]+)", text)
-            require(imports and all(item.startswith("Mathlib.") and len(item.split()) == 1
+            require(imports and all(len(item.split()) == 1 and (item.startswith("Mathlib.")
+                                    or (name == "ObservationSpec.lean" and item == "Spec"))
                                     for item in imports),
-                    "Spec.lean must import only pinned Mathlib specification dependencies")
+                    f"{name} must import only independent pinned specification dependencies")
     return sources
 
 
@@ -153,15 +162,15 @@ def dependency_paths(root: Path, sources: dict[str, bytes]) -> tuple[list[Path],
 
 def audit_source() -> str:
     lines = ["import Claims", "import Examples", "import Lean", "open Lean Elab Command", ""]
-    for name, type_ in THEOREM_TYPES.items():
+    for name, type_ in ALL_THEOREM_TYPES.items():
         lines.append(f"#check ({name} : {type_})")
     # Check declaration kind in the environment; a definition is not an exported theorem.
     lines += ["run_cmd do", "  let env <- getEnv"]
-    for name in [*THEOREM_TYPES, *EXAMPLES]:
+    for name in [*ALL_THEOREM_TYPES, *EXAMPLES]:
         lines += [f"  match env.find? `{name} with",
                   "  | some (.thmInfo _) => pure ()",
                   f'  | _ => throwError "Missing theorem declaration: {name}"']
-    lines += [f"#print axioms {name}" for name in [*THEOREM_TYPES, *EXAMPLES]]
+    lines += [f"#print axioms {name}" for name in [*ALL_THEOREM_TYPES, *EXAMPLES]]
     return "\n".join(lines) + "\n"
 
 
@@ -190,21 +199,26 @@ def check_proofs(project: Path) -> dict:
             run(command + FLAGS + ["-o", stem + ".olean", stem + ".lean"], build, env)
         (build / "Audit.lean").write_text(audit, encoding="utf-8")
         output = run(command + FLAGS + ["Audit.lean"], build, env)
-        axioms = parse_axioms(output, [*THEOREM_TYPES, *EXAMPLES])
+        axioms = parse_axioms(output, [*ALL_THEOREM_TYPES, *EXAMPLES])
         # Replay imported declarations too; --trust=0 alone is not this independent pass.
         run(["elan", "run", TOOLCHAIN, *REPLAY], build, env, timeout=600)
     require(source_snapshot(root) == sources, "Proof sources changed during checking")
     # A receipt records this invocation; the gate never accepts a previous receipt as proof.
     hashes = {name: hashlib.sha256(content).hexdigest() for name, content in sources.items()}
     report = {
-        "scope": "GF-01 + GF-02 exact rational model; human approval and production refinement pending",
+        "scope": "GF-01/GF-02/GF-03 exact model plus supporting bounded-mean invariants; human approval and GF-04 production refinement pending",
         "toolchain": TOOLCHAIN, "lean_version": version, "lean_flags": FLAGS,
         "kernel_replay": REPLAY, "obligations": OBLIGATION_THEOREMS,
         "dependencies": pins, "source_sha256": hashes,
         "software_pin": json.loads(regular_file(project / "package-source.json")),
         "backend_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "observation_registry_sha256": hashlib.sha256(
+            Path(__file__).with_name("observation_registry.py").read_bytes()).hexdigest(),
+        "numerical_registry_sha256": hashlib.sha256(
+            Path(__file__).with_name("numerical_registry.py").read_bytes()).hexdigest(),
         "audit_sha256": hashlib.sha256(audit.encode()).hexdigest(),
         "theorems": {name: axioms[name] for name in THEOREM_TYPES},
+        "supporting_theorems": {name: axioms[name] for name in SUPPORTING_TYPES},
         "examples": {name: axioms[name] for name in EXAMPLES},
     }
     output_dir = project / ".checks"

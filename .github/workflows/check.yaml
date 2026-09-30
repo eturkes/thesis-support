@@ -33,7 +33,8 @@ jobs:
       - name: Test ledger validation, theorem registry, and axiom rejection
         run: |
           python3 tools/test-verification.py
-          python3 tools/test-proof-gate.py AuditParser ModelLedger GF02Registry
+          python3 tools/test-proof-gate.py AuditParser ModelLedger GF02Registry GF03Registry
+          python3 tools/test-numerical-gate.py NumericalRegistry
 
   check:
     name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}

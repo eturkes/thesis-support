@@ -48,7 +48,7 @@ def inspect_project(project: Path) -> dict:
     pin = read_object(project / "package-source.json")
     require(set(plan) == PLAN_FIELDS, "Unexpected or missing plan fields")
     require(type(plan["schema_version"]) is int and plan["schema_version"] in (1, 2),
-            "Only scaffold (1) and GF-01/GF-02 model (2) schemas are supported")
+            "Only scaffold (1) and GF-01/GF-02/GF-03 model (2) schemas are supported")
     model = plan["schema_version"] == 2
     require(plan["package"] in ("genefunnel", "imputefinder"), "Unknown package")
     require(pin.get("package") == plan["package"], "Package does not match source pin")

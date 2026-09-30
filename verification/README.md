@@ -4,9 +4,11 @@ The target contribution is machine-checked algorithm correctness with a small, h
 GeneFunnel and ImputeFinder remain separate methods and articles.
 Their biological questions explain the contracts; empirical evaluations test usefulness, not theorem validity.
 
-**Current status: GF-01 and GF-02 have ten checked exact-model theorems. ImputeFinder remains at the scaffold stage.**
+**Current status: GF-01, GF-02, and GF-03 have 24 checked exact-model theorems. ImputeFinder remains at the scaffold stage.**
 Neither R package is formally verified. Human approval of both formal specifications remains pending.
 GeneFunnel's proofs cover computational-form equivalence, the below-mean count bound, and eight score-property theorems over the initial rational domain.
+GF-03 adds fourteen exact observation-policy and tagged-input validation theorems, including rejection and full ordered output.
+R-object decoding, actual sparse storage, floating-point thresholds, and production execution remain unproved.
 Existing tests, numerical checks, informal arguments for other properties, and scientific replay remain separate forms of evidence.
 
 ## Start here
@@ -19,7 +21,8 @@ Existing tests, numerical checks, informal arguments for other properties, and s
 Each publication repository owns its contract, obligation ledger, and any proof sources under `verification/`.
 Its existing `package-source.json` identifies the evaluated software revision. The ledger maps obligations to source files at that revision.
 A source-file map identifies intended correspondence; it is not a proof of correspondence.
-Shared verification policy and tooling live here. Package repositories remain independently buildable and unchanged.
+Shared verification policy and tooling live here. Package repositories remain independently buildable.
+GeneFunnel pins its bounded-mean production repair separately; supporting invariants do not close the production-refinement obligation.
 
 ## Small human review, expandable AI proof work
 
@@ -28,7 +31,8 @@ Its lockfile pins all transitive dependencies. ImputeFinder requires no proof-to
 Use this layout inside each publication's `verification/` directory:
 
 ```text
-Spec.lean         independent data model, assumptions, and output contract
+Spec.lean         independent score model and assumptions
+ObservationSpec.lean  independent tagged inputs, validity, and output contract (GF-03)
 Claims.lean       public correctness theorem statements and named proof references
 Impl/             executable formal algorithm
 Proof/            supporting lemmas and AI-generated proof bodies
@@ -37,7 +41,7 @@ lakefile.toml     explicit build targets and dependencies
 lake-manifest.json  dependency lockfile, when dependencies are used
 ```
 
-`Spec.lean` must not import `Impl/` or `Proof/`.
+`Spec.lean` and `ObservationSpec.lean` must not import `Impl/` or `Proof/`.
 Define acceptable outputs independently of the implementation. A theorem that restates the implementation is not the intended correctness result.
 Proof agents may expand `Impl/` and `Proof/` without increasing the reviewed specification unnecessarily.
 Changes to public assumptions, definitions, theorem statements, or trust settings require renewed human review.
@@ -72,7 +76,11 @@ Record the exact specification, implementation, toolchain, and dependency revisi
 Review the small specification diff and remaining integration gaps before updating the article's claims.
 Preserve unsuccessful attempts as unresolved obligations, not admitted proofs in a claimed result.
 
-GeneFunnel's algebraic kernel, `GF-01`, and score properties, `GF-02`, are checked; observation policies, `GF-03`, are next.
+GeneFunnel's algebraic kernel, score properties, and observation/validation policies are checked in the exact model.
+GF-04 production and numerical refinement remains open.
+Three supporting mean-bound invariants are audited separately through `tools/numerical_registry.py`; they do not receive GF-04 proof credit.
+Run `python3 tools/test-numerical-gate.py --project ../genefunnel-publication` in addition to the unchanged legacy mutation suite.
+The production probe and remaining boundary are documented in `genefunnel-publication/verification/NUMERICAL.md`.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -111,20 +119,21 @@ python3 tools/test-proof-gate.py --project ../genefunnel-publication
 Use Python 3.11 or later. Prepare Lean dependencies with GeneFunnel's verification guide before running the final two commands.
 The first two commands validate ledger shape, source-pin format, dependency order, and the presence of the contract.
 They do not verify contract semantics, source correspondence, proof validity, or human approval.
-Schema 1 admits scaffold plans only. Schema 2 admits only the implemented GF-01/GF-02 theorem registry, with human approval and production correspondence pending.
-The registry maps two theorems to GF-01 and eight to GF-02; an obligation cannot claim another obligation's proofs.
+Schema 1 admits scaffold plans only. Schema 2 admits only the implemented GF-01/GF-02/GF-03 theorem registry, with human approval and production correspondence pending.
+The registry maps two theorems to GF-01, eight to GF-02, and fourteen to GF-03; an obligation cannot claim another obligation's proofs.
 `--require-proofs` invokes `tools/proof_backend.py`, which checks source pins and compiles all local modules from a fresh snapshot.
 The backend ignores project build products and saved receipts. It checks exact theorem types, declaration kinds, and transitive axiom dependencies.
 It then runs `leanchecker --fresh Examples` on the new build, replaying the imported declaration closure into an empty kernel environment.
 This is a second use of the same Lean kernel, not an independently implemented verifier.
-The generated audit, backend, toolchain, dependencies, specification, and output definitions remain part of the review and trust boundary.
+The generated audit, backend, fixed `observation_registry.py`, toolchain, dependencies, specifications, and outputs remain part of the review and trust boundary.
 Dependency binaries may come from the Mathlib cache; replay checks their logical declarations rather than relying only on their serialized contents.
 Compiler execution, dependency build hooks, and the host environment remain trusted where relevant; this is not a hostile-code sandbox.
 The ignored `.checks/proof-report.json` records source hashes and the invocation's results. A previous report never satisfies the gate.
 The mutation suite preserves missing/admitted-proof, false-precondition, custom-axiom, coefficient, tie, and stale-build controls.
-It also rejects missing or weakened GF-02 claims, a definition substituted for a theorem, and an incorrect mixture example.
+It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
+The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs the 11 scaffold tests and 11 proof-registry/parser tests without Lean; it is not evidence of a hosted proof pass.
+CI runs the 11 scaffold tests and 18 proof-registry/parser tests without Lean; it is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
 

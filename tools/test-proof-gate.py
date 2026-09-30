@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression and mutation controls for the GF-01/GF-02 proof gate (Python 3.11+)."""
+"""Regression and mutation controls for the GF-01/GF-02/GF-03 proof gate (Python 3.11+)."""
 import argparse
 import importlib
 import importlib.util
@@ -15,6 +15,12 @@ spec = importlib.util.spec_from_file_location(
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 PROJECT = None
+observation_spec = importlib.util.spec_from_file_location(
+    "observation_tests", Path(__file__).with_name("test-observation-gate.py"))
+observation_tests = importlib.util.module_from_spec(observation_spec)
+observation_spec.loader.exec_module(observation_tests)
+GF03_NAMES = observation_tests.GF03_NAMES
+GF03Registry = observation_tests.GF03Registry
 
 
 def backend():
@@ -56,7 +62,8 @@ GF02_NAMES = [
 
 class GF02Registry(unittest.TestCase):
     def test_complete_property_registry(self):
-        self.assertEqual(list(backend().THEOREM_TYPES)[2:], GF02_NAMES)
+        self.assertEqual(list(backend().THEOREM_TYPES)[2:10], GF02_NAMES)
+        self.assertEqual(backend().OBLIGATION_THEOREMS["GF-02"], GF02_NAMES)
 
     def test_property_sources_are_freshly_compiled(self):
         self.assertIn("Proof.Properties", backend().MODULES)
@@ -85,8 +92,8 @@ class ModelLedger(unittest.TestCase):
             "contract": "CONTRACT.md", "human_review": "pending",
             "proof_toolchain": "leanprover/lean4:v4.34.1",
             "checked_theorems": ["GeneFunnel.Claims.exact_score_eq_spec",
-                                 "GeneFunnel.Claims.below_mean_count_bound", *GF02_NAMES],
-            "implementation_connection": "unproved", "next_obligation": "GF-03",
+                                 "GeneFunnel.Claims.below_mean_count_bound", *GF02_NAMES, *GF03_NAMES],
+            "implementation_connection": "unproved", "next_obligation": "GF-04",
             "obligations": [
                 {"id": "GF-01", "status": "proved", "claim": "Exact kernel equivalence.",
                  "source_files": ["src/calculateScores.cpp"], "depends_on": [],
@@ -95,8 +102,10 @@ class ModelLedger(unittest.TestCase):
                 {"id": "GF-02", "status": "proved", "claim": "Exact score properties.",
                  "source_files": ["inst/SCIENTIFIC_SPEC.md"], "depends_on": ["GF-01"],
                  "theorems": list(GF02_NAMES)},
-                {"id": "GF-03", "status": "planned", "claim": "Observation policies.",
-                 "source_files": ["R/genefunnel.R"], "depends_on": ["GF-01"], "theorems": []}]}
+                {"id": "GF-03", "status": "proved", "claim": "Observation policies.",
+                 "source_files": ["R/genefunnel.R"], "depends_on": ["GF-01"], "theorems": list(GF03_NAMES)},
+                {"id": "GF-04", "status": "planned", "claim": "Production refinement.",
+                 "source_files": ["src/calculateScores.cpp"], "depends_on": ["GF-02", "GF-03"], "theorems": []}]}
 
     def inspect(self):
         (self.root / "verification/status.json").write_text(json.dumps(self.plan))
@@ -130,7 +139,7 @@ class ModelLedger(unittest.TestCase):
         self.plan["obligations"][1]["depends_on"] = ["GF-03"]
         with self.assertRaises(ValueError):
             self.inspect()
-        for source, destination in [(0, 1), (1, 0)]:
+        for source, destination in [(0, 1), (1, 0), (0, 2), (2, 0), (1, 2), (2, 1)]:
             self.plan = json.loads(original)
             rows = self.plan["obligations"]
             rows[destination]["theorems"].append(rows[source]["theorems"].pop())
@@ -245,6 +254,75 @@ class RealProofControls(unittest.TestCase):
 
     def test_wrong_mixture_example(self):
         self.replace("Examples.lean", "(1 / 3, 4)", "(1 / 3, 5)")
+        with self.assertRaisesRegex(ValueError, "Examples"):
+            self.check()
+
+
+    def test_missing_gf03_declarations(self):
+        source = (self.root / "verification/Claims.lean").read_text()
+        for name in GF03_NAMES:
+            with self.subTest(theorem=name):
+                short = name.rsplit(".", 1)[1]
+                self.replace("Claims.lean", f"theorem {short}", f"theorem renamed_{short}")
+                try:
+                    with self.assertRaisesRegex(ValueError, "Audit"):
+                        self.check()
+                finally:
+                    (self.root / "verification/Claims.lean").write_text(source)
+
+    def test_gf03_false_preconditions(self):
+        source = (self.root / "verification/Claims.lean").read_text()
+        for name in GF03_NAMES:
+            with self.subTest(theorem=name):
+                short = name.rsplit(".", 1)[1]
+                self.replace("Claims.lean", f"theorem {short} (",
+                             f"theorem {short} (_extra : False) (")
+                try:
+                    with self.assertRaisesRegex(ValueError, "Audit"):
+                        self.check()
+                finally:
+                    (self.root / "verification/Claims.lean").write_text(source)
+
+    def test_gf03_opaque_is_not_a_theorem(self):
+        self.replace("Claims.lean", "theorem invalid_input_rejected", "opaque invalid_input_rejected")
+        with self.assertRaisesRegex(ValueError, "Missing theorem declaration"):
+            self.check()
+
+    def test_gf03_policy_mutations(self):
+        mutations = [
+            ("ObservationSpec.lean", "members.eraseDups", "members.reverse.eraseDups.reverse"),
+            ("Impl/Observation.lean",
+             "(matched rows members).filterMap (fun row => (row.cells[sample]?).bind Value.observed)",
+             "((matched rows members).filterMap (fun row => (row.cells[sample]?).bind Value.observed)).filter (fun x => decide (0 < x))"),
+            ("ObservationSpec.lean", "| .finite x => some x\n  | _ => none",
+             "| .finite x => some x\n  | .na | .nan => some 0\n  | _ => none"),
+            ("Impl/Observation.lean", "if accepts p (declared members).length xs.length",
+             "if accepts p (matched rows members).length xs.length"),
+            ("Impl/Observation.lean", "decide (p.minCoverage.number <=", "decide (p.minCoverage.number <"),
+            ("Impl/Observation.lean", "r.cells.all validValue", "true"),
+            ("Impl/Observation.lean", "decide (m.den = 1)", "decide (1 <= m.den)"),
+            ("Impl/Observation.lean", "sets.filter (fun g => decide (2 <= (matched rows g.members).length))",
+             "sets.filter (fun g => decide (1 <= (matched rows g.members).length))"),
+            ("Impl/Observation.lean", "(m : Rat) / (d : Rat)", "(m : Rat) / ((d : Rat) + 1)"),
+            ("ObservationSpec.lean", "stored.getD (.finite 0)", "stored.getD .na"),
+            ("Impl/Observation.lean", "if validate i then .ok (output i) else .error ()",
+             "if validate i then .ok (output i) else .ok (.scores [])"),
+        ]
+        for path, old, new in mutations:
+            with self.subTest(path=path, mutation=old):
+                target = self.root / "verification" / path
+                source = target.read_text()
+                self.replace(path, old, new)
+                try:
+                    with self.assertRaisesRegex(ValueError, "Proof.Observation|Claims|Examples"):
+                        self.check()
+                finally:
+                    target.write_text(source)
+
+    def test_wrong_observation_example(self):
+        self.replace("Examples.lean",
+                     'cellScore {} observationRows [some "A", some "B", some "C"] 1 = some (3 / 2)',
+                     'cellScore {} observationRows [some "A", some "B", some "C"] 1 = some 2')
         with self.assertRaisesRegex(ValueError, "Examples"):
             self.check()
 
