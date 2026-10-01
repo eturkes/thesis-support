@@ -7,6 +7,7 @@
 - Gate = `python3 tools/test-boundaries.py`; `python3 tools/check-boundaries.py ../genefunnel ../imputefinder`; `Rscript tools/check-package.R ../<package> [--bioc]`.
 - Publication migration gate = `python3 tools/check-publications.py genefunnel imputefinder`; requires publication dependencies + clean pinned software revisions; fresh evidence stays in disposable copies.
 - GF-04 support = `tools/numerical_registry.py`; three auxiliary invariants, no GF-04 proof credit. Run `python3 tools/test-numerical-gate.py --project ../genefunnel-publication` alongside legacy controls. Production probes = publication `verification/NUMERICAL.md`; pin a clean package commit/tree before execution.
+- GF-04 coverage = `tools/coverage_registry.py`; three conditional theorems audited separately, no production-proof credit. Run `python3 tools/test-coverage-gate.py --project ../genefunnel-publication`; CI runs `CoverageRegistry`. Independent policy, arithmetic assumptions, and pinned R probe = publication `verification/COVERAGE.md`.
 - Package source/build outputs stay separate; `.checks/` = disposable verification, `.artifacts/legacy/` = preserved local artifacts, both ignored.
 - Preserve independently buildable package repositories; keep their references package-facing. README owns boundary rationale.
 - Remote operations = owner-managed; configured CI is not evidence of a hosted pass.

@@ -81,6 +81,10 @@ GF-04 production and numerical refinement remains open.
 Three supporting mean-bound invariants are audited separately through `tools/numerical_registry.py`; they do not receive GF-04 proof credit.
 Run `python3 tools/test-numerical-gate.py --project ../genefunnel-publication` in addition to the unchanged legacy mutation suite.
 The production probe and remaining boundary are documented in `genefunnel-publication/verification/NUMERICAL.md`.
+Three conditional coverage theorems are audited separately through `tools/coverage_registry.py`.
+Their independent rounded policy and source-pinned R probe are documented in `genefunnel-publication/verification/COVERAGE.md`.
+Run `python3 tools/test-coverage-gate.py --project ../genefunnel-publication` alongside the existing mutation suites.
+The quantified arithmetic assumptions and R execution connection remain unproved; the exact GF-03 policy is unchanged.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -133,7 +137,8 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs the 11 scaffold tests and 18 proof-registry/parser tests without Lean; it is not evidence of a hosted proof pass.
+CI runs 11 scaffold tests, 18 primary registry/parser tests, three mean-registry tests, and three coverage-registry tests without Lean.
+This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
 

@@ -10,6 +10,7 @@ import tomllib
 
 from observation_registry import GF03_TYPES
 from numerical_registry import SUPPORTING_TYPES
+from coverage_registry import COVERAGE_TYPES
 
 TOOLCHAIN = "leanprover/lean4:v4.34.1"
 MATHLIB_REV = "d13f23b723b8a846827a245b89c10fc7d3f11612"
@@ -53,14 +54,15 @@ GF02_TYPES = {
         "GeneFunnel.Spec.score (List.zipWith (fun x y => t * x + (1 - t) * y) xs ys)",
 }
 THEOREM_TYPES = GF01_TYPES | GF02_TYPES | GF03_TYPES
-ALL_THEOREM_TYPES = THEOREM_TYPES | SUPPORTING_TYPES
+ALL_THEOREM_TYPES = THEOREM_TYPES | SUPPORTING_TYPES | COVERAGE_TYPES
 OBLIGATION_THEOREMS = {"GF-01": list(GF01_TYPES), "GF-02": list(GF02_TYPES), "GF-03": list(GF03_TYPES)}
 EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property_checks",
             "GeneFunnel.Examples.observation_checks", "GeneFunnel.Examples.validation_checks",
-            "GeneFunnel.Numerical.boundary_checks", "GeneFunnel.Numerical.coverage_boundary_gap"]
-MODULES = ["Spec", "ObservationSpec", "Impl.Kernel", "Impl.Observation", "Impl.Numerical",
+            "GeneFunnel.Numerical.boundary_checks", "GeneFunnel.Numerical.coverage_boundary_gap",
+            "GeneFunnel.Coverage.rounding_witnesses"]
+MODULES = ["Spec", "ObservationSpec", "CoverageSpec", "Impl.Kernel", "Impl.Observation", "Impl.Numerical", "Impl.Coverage",
            "Proof.Equivalence", "Proof.Properties", "Proof.Observation", "Proof.Numerical",
-           "Proof.NumericalExamples", "Claims", "Examples"]
+           "Proof.NumericalExamples", "Proof.Coverage", "Proof.CoverageExamples", "Claims", "Examples"]
 FLAGS = ["--trust=0", "-DautoImplicit=false", "-DwarningAsError=true"]
 REPLAY = ["leanchecker", "--fresh", "Examples"]
 
@@ -115,7 +117,7 @@ def source_snapshot(root: Path) -> dict[str, bytes]:
                               r"run_cmd\b|run_elab\b|syntax\b|macro\b|elab\b|attribute\b)|"
                               r"\b(?:unsafe|partial|native_decide|implemented_by|extern)\b", text),
                 f"Unsupported trust/execution construct in {name}")
-        if name in ("Spec.lean", "ObservationSpec.lean"):
+        if name in ("Spec.lean", "ObservationSpec.lean", "CoverageSpec.lean"):
             imports = re.findall(r"(?m)^import\s+([^\n]+)", text)
             require(imports and all(len(item.split()) == 1 and (item.startswith("Mathlib.")
                                     or (name == "ObservationSpec.lean" and item == "Spec"))
@@ -206,7 +208,7 @@ def check_proofs(project: Path) -> dict:
     # A receipt records this invocation; the gate never accepts a previous receipt as proof.
     hashes = {name: hashlib.sha256(content).hexdigest() for name, content in sources.items()}
     report = {
-        "scope": "GF-01/GF-02/GF-03 exact model plus supporting bounded-mean invariants; human approval and GF-04 production refinement pending",
+        "scope": "GF-01/GF-02/GF-03 exact model plus supporting bounded-mean invariants and conditional coverage refinement; human approval and GF-04 production refinement pending",
         "toolchain": TOOLCHAIN, "lean_version": version, "lean_flags": FLAGS,
         "kernel_replay": REPLAY, "obligations": OBLIGATION_THEOREMS,
         "dependencies": pins, "source_sha256": hashes,
@@ -216,9 +218,12 @@ def check_proofs(project: Path) -> dict:
             Path(__file__).with_name("observation_registry.py").read_bytes()).hexdigest(),
         "numerical_registry_sha256": hashlib.sha256(
             Path(__file__).with_name("numerical_registry.py").read_bytes()).hexdigest(),
+        "coverage_registry_sha256": hashlib.sha256(
+            Path(__file__).with_name("coverage_registry.py").read_bytes()).hexdigest(),
         "audit_sha256": hashlib.sha256(audit.encode()).hexdigest(),
         "theorems": {name: axioms[name] for name in THEOREM_TYPES},
         "supporting_theorems": {name: axioms[name] for name in SUPPORTING_TYPES},
+        "coverage_theorems": {name: axioms[name] for name in COVERAGE_TYPES},
         "examples": {name: axioms[name] for name in EXAMPLES},
     }
     output_dir = project / ".checks"
