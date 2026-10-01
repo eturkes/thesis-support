@@ -137,7 +137,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 18 primary registry/parser tests, three mean-registry tests, and three coverage-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, and three coverage-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
