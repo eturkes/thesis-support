@@ -5,7 +5,8 @@ It is not a Bioconductor software package.
 The research direction is now [formally verified algorithms with small reviewable contracts](verification/README.md).
 GeneFunnel has 24 checked exact-model theorems across GF-01, GF-02, and GF-03; ImputeFinder remains at the scaffold stage.
 GF-03 covers exact observation policies and tagged-input validation, not the R decoder or production execution.
-GeneFunnel also has a bounded-mean production repair and three separately audited supporting invariants. Full GF-04 refinement remains open.
+GeneFunnel also has a bounded-mean production repair, three supporting invariants, three conditional coverage theorems, and seven finite-binary64 arithmetic-model theorems.
+These auxiliary registries remain separate from production proof credit. Full GF-04 refinement remains open.
 Neither production package is formally verified. Human specification approval remains pending.
 
 ## Repository boundaries

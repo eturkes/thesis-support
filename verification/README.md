@@ -84,7 +84,9 @@ The production probe and remaining boundary are documented in `genefunnel-public
 Three conditional coverage theorems are audited separately through `tools/coverage_registry.py`.
 Their independent rounded policy and source-pinned R probe are documented in `genefunnel-publication/verification/COVERAGE.md`.
 Run `python3 tools/test-coverage-gate.py --project ../genefunnel-publication` alongside the existing mutation suites.
-The quantified arithmetic assumptions and R execution connection remain unproved; the exact GF-03 policy is unchanged.
+Seven arithmetic-model theorems in `tools/binary64_registry.py` derive these assumptions from nearest rounding over explicit finite binary64 numeric values.
+Their contract and limits are in `genefunnel-publication/verification/BINARY64.md`; run `python3 tools/test-binary64-gate.py --project ../genefunnel-publication`.
+They do not verify bit decoding, concrete ties-to-even, or R execution. The exact GF-03 policy and pending GF-04 ledger remain unchanged.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -137,7 +139,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, and three coverage-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, and four binary64-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
