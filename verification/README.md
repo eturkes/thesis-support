@@ -87,6 +87,10 @@ Run `python3 tools/test-coverage-gate.py --project ../genefunnel-publication` al
 Seven arithmetic-model theorems in `tools/binary64_registry.py` derive these assumptions from nearest rounding over explicit finite binary64 numeric values.
 Their contract and limits are in `genefunnel-publication/verification/BINARY64.md`; run `python3 tools/test-binary64-gate.py --project ../genefunnel-publication`.
 They do not verify bit decoding, concrete ties-to-even, or R execution. The exact GF-03 policy and pending GF-04 ledger remain unchanged.
+Six word-decoding theorems in `tools/encoding_registry.py` establish field round trips, finite-value equivalence, and coverage refinement for decoded cutoffs.
+Their independent contract is in `genefunnel-publication/verification/ENCODING.md`.
+Run `python3 tools/test-encoding-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+The abstract word decoder does not verify R memory/NA decoding, concrete rounding, or source execution.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -139,7 +143,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, and four binary64-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, and four encoding-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:

@@ -37,6 +37,7 @@ jobs:
           python3 tools/test-numerical-gate.py NumericalRegistry
           python3 tools/test-coverage-gate.py CoverageRegistry
           python3 tools/test-binary64-gate.py Binary64Registry
+          python3 tools/test-encoding-gate.py EncodingRegistry
 
   check:
     name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}
