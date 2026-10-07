@@ -91,6 +91,10 @@ Six word-decoding theorems in `tools/encoding_registry.py` establish field round
 Their independent contract is in `genefunnel-publication/verification/ENCODING.md`.
 Run `python3 tools/test-encoding-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
 The abstract word decoder does not verify R memory/NA decoding, concrete rounding, or source execution.
+Six scalar floor/count theorems in `tools/count_registry.py` prove representation exactness, safe conversion, and rounded-policy refinement.
+Their independent count relation and scalar-model boundary are in `genefunnel-publication/verification/COUNTS.md`.
+Run `python3 tools/test-count-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+They do not verify R primitives, concrete arithmetic, dispatch, or production execution.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -143,7 +147,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, and four encoding-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, and four count-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
