@@ -40,6 +40,7 @@ jobs:
           python3 tools/test-encoding-gate.py EncodingRegistry
           python3 tools/test-count-gate.py CountRegistry
           python3 tools/test-local-rounding-gate.py LocalRoundingRegistry
+          python3 tools/test-neighbor-gate.py NeighborRegistry
 
   check:
     name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}

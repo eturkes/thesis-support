@@ -100,6 +100,11 @@ They establish option-valued threshold safety, rounded-policy refinement, and in
 The contract and proof-only completion boundary are in `genefunnel-publication/verification/LOCAL-ROUNDING.md`.
 Run `python3 tools/test-local-rounding-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
 Concrete arithmetic and production correspondence remain unproved.
+Six neighbor-search theorems in `tools/neighbor_registry.py` certify finite word-rank decoding, bounded bisection, and complete numeric adjacency.
+The executable search uses exact rationals and 63 midpoint steps, without a nearest-rounding oracle.
+The contract and remaining nearest-selection boundary are in `genefunnel-publication/verification/NEIGHBORS.md`.
+Run `python3 tools/test-neighbor-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+Ties-to-even, concrete arithmetic composition, and R source correspondence remain unproved.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -152,7 +157,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, and five local-rounding-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, and five neighbor-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:

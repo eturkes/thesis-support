@@ -7,6 +7,7 @@ GeneFunnel has 24 checked exact-model theorems across GF-01, GF-02, and GF-03; I
 GF-03 covers exact observation policies and tagged-input validation, not the R decoder or production execution.
 GeneFunnel also has a bounded-mean production repair, three supporting invariants, three conditional coverage theorems, and seven finite-binary64 arithmetic-model theorems.
 Six additional word-decoding theorems connect canonical 64-bit words to that finite-value model, not to R memory or execution.
+Six neighbor-search theorems certify exact-rational bisection and adjacent binary64 words, not a concrete rounding rule or R execution.
 These auxiliary registries remain separate from production proof credit. Full GF-04 refinement remains open.
 Neither production package is formally verified. Human specification approval remains pending.
 
