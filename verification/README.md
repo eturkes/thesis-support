@@ -95,6 +95,11 @@ Six scalar floor/count theorems in `tools/count_registry.py` prove representatio
 Their independent count relation and scalar-model boundary are in `genefunnel-publication/verification/COUNTS.md`.
 Run `python3 tools/test-count-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
 They do not verify R primitives, concrete arithmetic, dispatch, or production execution.
+Six operand-local theorems in `tools/local_rounding_registry.py` require successful nearest operations only on the supported count interval.
+They establish option-valued threshold safety, rounded-policy refinement, and independence from behavior outside that interval.
+The contract and proof-only completion boundary are in `genefunnel-publication/verification/LOCAL-ROUNDING.md`.
+Run `python3 tools/test-local-rounding-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+Concrete arithmetic and production correspondence remain unproved.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -147,7 +152,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, and four count-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, and five local-rounding-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
