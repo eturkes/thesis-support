@@ -104,7 +104,12 @@ Six neighbor-search theorems in `tools/neighbor_registry.py` certify finite word
 The executable search uses exact rationals and 63 midpoint steps, without a nearest-rounding oracle.
 The contract and remaining nearest-selection boundary are in `genefunnel-publication/verification/NEIGHBORS.md`.
 Run `python3 tools/test-neighbor-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
-Ties-to-even, concrete arithmetic composition, and R source correspondence remain unproved.
+Those neighbor-search theorems do not themselves select a nearest endpoint or compose arithmetic.
+Seven theorems in `tools/rounding_registry.py` separately certify executable nearest-even selection, exact domain rejection, representable fixed points, and local threshold composition.
+The independent tie condition quantifies over every distinct equally near finite value; the composed threshold theorems no longer assume a nearest selector.
+The contract and remaining source boundary are in `genefunnel-publication/verification/ROUNDING.md`.
+Run `python3 tools/test-rounding-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+The executable operation uses exact rationals on [0,2147483647]; it does not verify R primitives, source execution, compiler/FPU behavior, or the floating-point environment.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -157,7 +162,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, and five neighbor-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, five neighbor-registry tests, and five nearest-even-rounding-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
