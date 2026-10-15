@@ -42,6 +42,7 @@ jobs:
           python3 tools/test-local-rounding-gate.py LocalRoundingRegistry
           python3 tools/test-neighbor-gate.py NeighborRegistry
           python3 tools/test-rounding-gate.py RoundingRegistry
+          python3 tools/test-word-coverage-gate.py WordCoverageRegistry
 
   check:
     name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}

@@ -110,6 +110,12 @@ The independent tie condition quantifies over every distinct equally near finite
 The contract and remaining source boundary are in `genefunnel-publication/verification/ROUNDING.md`.
 Run `python3 tools/test-rounding-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
 The executable operation uses exact rationals on [0,2147483647]; it does not verify R primitives, source execution, compiler/FPU behavior, or the floating-point environment.
+Six theorems in `tools/word_coverage_registry.py` separately certify checked parameter decoding, threshold safety, and exact acceptance/rejection for abstract binary64 parameter words and natural counts.
+They enforce finite cutoff bounds, integral minimum bounds, declared-count bounds, and observed <= declared before producing a Boolean.
+Their independent policy uses the rounded observed quotient, not the evaluated threshold; public theorems instantiate the existing executable nearest-even operation.
+The contract and source boundary are in `genefunnel-publication/verification/WORD-COVERAGE.md`.
+Run `python3 tools/test-word-coverage-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+Abstract words do not verify R object/type/shape/NA decoding, primitive/source execution, or the floating-point environment.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -162,7 +168,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, five neighbor-registry tests, and five nearest-even-rounding-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, five neighbor-registry tests, five nearest-even-rounding-registry tests, and five word-coverage-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:

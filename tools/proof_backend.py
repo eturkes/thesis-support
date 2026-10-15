@@ -17,6 +17,7 @@ from count_registry import COUNT_TYPES
 from local_rounding_registry import LOCAL_ROUNDING_TYPES
 from neighbor_registry import NEIGHBOR_TYPES
 from rounding_registry import ROUNDING_TYPES
+from word_coverage_registry import WORD_COVERAGE_TYPES
 
 TOOLCHAIN = "leanprover/lean4:v4.34.1"
 MATHLIB_REV = "d13f23b723b8a846827a245b89c10fc7d3f11612"
@@ -60,7 +61,7 @@ GF02_TYPES = {
         "GeneFunnel.Spec.score (List.zipWith (fun x y => t * x + (1 - t) * y) xs ys)",
 }
 THEOREM_TYPES = GF01_TYPES | GF02_TYPES | GF03_TYPES
-ALL_THEOREM_TYPES = THEOREM_TYPES | SUPPORTING_TYPES | COVERAGE_TYPES | BINARY64_TYPES | ENCODING_TYPES | COUNT_TYPES | LOCAL_ROUNDING_TYPES | NEIGHBOR_TYPES | ROUNDING_TYPES
+ALL_THEOREM_TYPES = THEOREM_TYPES | SUPPORTING_TYPES | COVERAGE_TYPES | BINARY64_TYPES | ENCODING_TYPES | COUNT_TYPES | LOCAL_ROUNDING_TYPES | NEIGHBOR_TYPES | ROUNDING_TYPES | WORD_COVERAGE_TYPES
 OBLIGATION_THEOREMS = {"GF-01": list(GF01_TYPES), "GF-02": list(GF02_TYPES), "GF-03": list(GF03_TYPES)}
 EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property_checks",
             "GeneFunnel.Examples.observation_checks", "GeneFunnel.Examples.validation_checks",
@@ -70,15 +71,17 @@ EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property
             "GeneFunnel.LocalRounding.boundary_checks", "GeneFunnel.LocalRounding.failure_checks",
             "GeneFunnel.Neighbors.boundary_checks", "GeneFunnel.Neighbors.rejection_checks",
             "GeneFunnel.Rounding.boundary_checks", "GeneFunnel.Rounding.rejection_checks",
-            "GeneFunnel.Rounding.threshold_checks"]
-MODULES = ["Spec", "ObservationSpec", "CoverageSpec", "Binary64Spec", "Binary64EncodingSpec", "CountSpec", "LocalRoundingSpec", "NeighborSpec", "RoundingSpec",
-           "Impl.Kernel", "Impl.Observation", "Impl.Numerical", "Impl.Coverage", "Impl.Binary64Encoding", "Impl.CountConversion", "Impl.LocalRounding", "Impl.Neighbors", "Impl.Rounding",
+            "GeneFunnel.Rounding.threshold_checks", "GeneFunnel.WordCoverage.parameter_checks",
+            "GeneFunnel.WordCoverage.rejection_checks", "GeneFunnel.WordCoverage.acceptance_checks"]
+MODULES = ["Spec", "ObservationSpec", "CoverageSpec", "Binary64Spec", "Binary64EncodingSpec", "CountSpec", "LocalRoundingSpec", "NeighborSpec", "RoundingSpec", "WordCoverageSpec",
+           "Impl.Kernel", "Impl.Observation", "Impl.Numerical", "Impl.Coverage", "Impl.Binary64Encoding", "Impl.CountConversion", "Impl.LocalRounding", "Impl.Neighbors", "Impl.Rounding", "Impl.WordCoverage",
            "Proof.Equivalence", "Proof.Properties", "Proof.Observation", "Proof.Numerical",
            "Proof.NumericalExamples", "Proof.Coverage", "Proof.CoverageExamples",
            "Proof.Binary64", "Proof.Binary64Examples", "Proof.Binary64Encoding",
            "Proof.Binary64EncodingExamples", "Proof.CountConversion", "Proof.CountExamples",
            "Proof.LocalRounding", "Proof.LocalRoundingExamples", "Proof.Neighbors",
-           "Proof.NeighborExamples", "Proof.Rounding", "Proof.RoundingExamples", "Claims", "Examples"]
+           "Proof.NeighborExamples", "Proof.Rounding", "Proof.RoundingExamples", "Proof.WordCoverage",
+           "Proof.WordCoverageExamples", "Claims", "Examples"]
 FLAGS = ["--trust=0", "-DautoImplicit=false", "-DwarningAsError=true"]
 REPLAY = ["leanchecker", "--fresh", "Examples"]
 
@@ -134,13 +137,15 @@ def source_snapshot(root: Path) -> dict[str, bytes]:
                               r"\b(?:unsafe|partial|native_decide|implemented_by|extern)\b", text),
                 f"Unsupported trust/execution construct in {name}")
         if name in ("Spec.lean", "ObservationSpec.lean", "CoverageSpec.lean", "Binary64Spec.lean",
-                    "Binary64EncodingSpec.lean", "CountSpec.lean", "LocalRoundingSpec.lean", "NeighborSpec.lean", "RoundingSpec.lean"):
+                    "Binary64EncodingSpec.lean", "CountSpec.lean", "LocalRoundingSpec.lean", "NeighborSpec.lean", "RoundingSpec.lean", "WordCoverageSpec.lean"):
             imports = re.findall(r"(?m)^import\s+([^\n]+)", text)
             require(imports and all(len(item.split()) == 1 and (item.startswith("Mathlib.")
                                     or (name == "ObservationSpec.lean" and item == "Spec")
                                     or (name == "LocalRoundingSpec.lean" and item == "Binary64Spec")
                                     or (name in ("NeighborSpec.lean", "RoundingSpec.lean")
-                                        and item in ("Binary64Spec", "Binary64EncodingSpec")))
+                                        and item in ("Binary64Spec", "Binary64EncodingSpec"))
+                                    or (name == "WordCoverageSpec.lean"
+                                        and item in ("Binary64EncodingSpec", "LocalRoundingSpec")))
                                     for item in imports),
                     f"{name} must import only independent pinned specification dependencies")
     return sources
@@ -228,7 +233,7 @@ def check_proofs(project: Path) -> dict:
     # A receipt records this invocation; the gate never accepts a previous receipt as proof.
     hashes = {name: hashlib.sha256(content).hexdigest() for name, content in sources.items()}
     report = {
-        "scope": "GF-01/GF-02/GF-03 exact model plus supporting bounded-mean invariants, conditional coverage refinement, finite-binary64 nearest-rounding coverage, binary64 word decoding, scalar floor/count conversion, operand-local rounding, executable binary64 neighbor search, and executable nearest-even rounding with local threshold composition; human approval and GF-04 production refinement pending",
+        "scope": "GF-01/GF-02/GF-03 exact model plus supporting bounded-mean invariants, conditional coverage refinement, finite-binary64 nearest-rounding coverage, binary64 word decoding, scalar floor/count conversion, operand-local rounding, executable binary64 neighbor search, executable nearest-even rounding with local threshold composition, and validated word-level coverage; human approval and GF-04 production refinement pending",
         "toolchain": TOOLCHAIN, "lean_version": version, "lean_flags": FLAGS,
         "kernel_replay": REPLAY, "obligations": OBLIGATION_THEOREMS,
         "dependencies": pins, "source_sha256": hashes,
@@ -252,6 +257,8 @@ def check_proofs(project: Path) -> dict:
             Path(__file__).with_name("neighbor_registry.py").read_bytes()).hexdigest(),
         "rounding_registry_sha256": hashlib.sha256(
             Path(__file__).with_name("rounding_registry.py").read_bytes()).hexdigest(),
+        "word_coverage_registry_sha256": hashlib.sha256(
+            Path(__file__).with_name("word_coverage_registry.py").read_bytes()).hexdigest(),
         "audit_sha256": hashlib.sha256(audit.encode()).hexdigest(),
         "theorems": {name: axioms[name] for name in THEOREM_TYPES},
         "supporting_theorems": {name: axioms[name] for name in SUPPORTING_TYPES},
@@ -262,6 +269,7 @@ def check_proofs(project: Path) -> dict:
         "local_rounding_theorems": {name: axioms[name] for name in LOCAL_ROUNDING_TYPES},
         "neighbor_theorems": {name: axioms[name] for name in NEIGHBOR_TYPES},
         "rounding_theorems": {name: axioms[name] for name in ROUNDING_TYPES},
+        "word_coverage_theorems": {name: axioms[name] for name in WORD_COVERAGE_TYPES},
         "examples": {name: axioms[name] for name in EXAMPLES},
     }
     output_dir = project / ".checks"
