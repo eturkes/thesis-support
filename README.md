@@ -9,6 +9,7 @@ GeneFunnel also has a bounded-mean production repair, three supporting invariant
 Six additional word-decoding theorems connect canonical 64-bit words to that finite-value model, not to R memory or execution.
 Six neighbor-search theorems certify exact-rational bisection and adjacent binary64 words, not a concrete rounding rule or R execution.
 Seven nearest-even-rounding theorems and six validated word-coverage theorems compose executable exact-rational arithmetic with checked scalar parameters and acceptance/rejection.
+Five rounded-cell composition theorems connect those checked scalar policies to tagged observations, exact scores, bounds, policy strengthening, and locality.
 These auxiliary registries remain separate from production proof credit. Full GF-04 refinement remains open.
 Neither production package is formally verified. Human specification approval remains pending.
 
