@@ -120,6 +120,10 @@ Five theorems in `tools/rounded_cells_registry.py` separately certify rounded ce
 Their independent contract composes fused tagged observations, rounded observed-quotient acceptance, and the absolute-deviation score; the runtime composes the unchanged selector, checked word policy, and exact kernel.
 The cell helper does not validate the whole input. Nonnegative bounds require the explicit all-row value-validity premise; production score arithmetic remains unproved.
 The contract is in `genefunnel-publication/verification/ROUNDED-CELLS.md`; run `python3 tools/test-rounded-cells-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+Five theorems in `tools/rounded_output_registry.py` separately certify whole-call tagged validation, rounded report correspondence, complete success/error results, retained-name/sample shape, and bounds for reported scores.
+The model validates unused rows and skipped-set metadata, preserves every retained row/sample position, and proves internal traversal success for valid inputs.
+Cell coverage is rounded; scores and global set diagnostics remain exact rationals. The contract and R/storage/dispatch/native-arithmetic boundary are in `genefunnel-publication/verification/ROUNDED-OUTPUT.md`.
+Run `python3 tools/test-rounded-output-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
 ## Proof and execution trust boundary
@@ -172,7 +176,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, five neighbor-registry tests, five nearest-even-rounding-registry tests, five word-coverage-registry tests, and five rounded-cell-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, five neighbor-registry tests, five nearest-even-rounding-registry tests, five word-coverage-registry tests, five rounded-cell-registry tests, and five rounded-output-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:
