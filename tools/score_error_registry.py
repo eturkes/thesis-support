@@ -1,0 +1,38 @@
+"""Fixed conditional score-error types; no native or full GF-04 proof credit."""
+SCORE_ERROR_TYPES = {'GeneFunnel.ScoreError.classification_gap': 'forall (xs : List Rat) (center : Rat), 2 <= xs.length -> '
+                                             'GeneFunnel.ScoreError.scoreAt xs center - '
+                                             'GeneFunnel.Spec.score xs = (xs.length : Rat) / ((xs.length : '
+                                             'Rat) - 1) * GeneFunnel.ScoreError.loss xs center',
+ 'GeneFunnel.ScoreError.classification_bound': 'forall (xs : List Rat) (center : Rat), 2 <= xs.length -> 0 '
+                                               '<= GeneFunnel.ScoreError.scoreAt xs center - '
+                                               'GeneFunnel.Spec.score xs /\\ GeneFunnel.ScoreError.scoreAt '
+                                               'xs center - GeneFunnel.Spec.score xs <= (xs.length : Rat) / '
+                                               '((xs.length : Rat) - 1) * ((GeneFunnel.ScoreError.crossings '
+                                               'xs center (GeneFunnel.Spec.mean xs)).length : Rat) * |center '
+                                               '- GeneFunnel.Spec.mean xs|',
+ 'GeneFunnel.ScoreError.classification_stable': 'forall (xs : List Rat) (center : Rat), 2 <= xs.length -> '
+                                                '(forall x, List.Mem x xs -> (x = GeneFunnel.Spec.mean xs -> '
+                                                'False) -> |center - GeneFunnel.Spec.mean xs| < |x - '
+                                                'GeneFunnel.Spec.mean xs|) -> GeneFunnel.ScoreError.scoreAt '
+                                                'xs center = GeneFunnel.Spec.score xs',
+ 'GeneFunnel.ScoreError.bounded_mean_error': 'forall (xs : List Rat) (estimate cap : Rat), (xs = [] -> '
+                                             'False) -> (forall x, List.Mem x xs -> x <= cap) -> '
+                                             '|GeneFunnel.Numerical.boundedMean estimate cap - '
+                                             'GeneFunnel.Spec.mean xs| <= |estimate - GeneFunnel.Spec.mean '
+                                             'xs|',
+ 'GeneFunnel.ScoreError.finalize_error': 'forall (xs : List Rat) (estimate cap totalEst belowEst result '
+                                         'totalError belowError arithmeticError : Rat), 2 <= xs.length -> '
+                                         'List.Mem cap xs -> (forall x, List.Mem x xs -> x <= cap) -> '
+                                         '|totalEst - xs.sum| <= totalError -> |belowEst - '
+                                         '(GeneFunnel.ScoreError.cappedBelow xs estimate cap).sum| <= '
+                                         'belowError -> |result - GeneFunnel.ScoreError.combine xs.length '
+                                         '(GeneFunnel.ScoreError.cappedBelow xs estimate cap).length '
+                                         'totalEst belowEst| <= arithmeticError -> |result - '
+                                         'GeneFunnel.Spec.score xs| <= arithmeticError + (((xs.length : Rat) '
+                                         '- 1 - ((GeneFunnel.ScoreError.cappedBelow xs estimate cap).length '
+                                         ': Rat)) * totalError + (xs.length : Rat) * belowError) / '
+                                         '((xs.length : Rat) - 1) + (xs.length : Rat) / ((xs.length : Rat) - '
+                                         '1) * ((GeneFunnel.ScoreError.crossings xs '
+                                         '(GeneFunnel.Numerical.boundedMean estimate cap) '
+                                         '(GeneFunnel.Spec.mean xs)).length : Rat) * |estimate - '
+                                         'GeneFunnel.Spec.mean xs|'}

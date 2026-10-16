@@ -45,6 +45,7 @@ jobs:
           python3 tools/test-word-coverage-gate.py WordCoverageRegistry
           python3 tools/test-rounded-cells-gate.py RoundedCellsRegistry
           python3 tools/test-rounded-output-gate.py RoundedOutputRegistry
+          python3 tools/test-score-error-gate.py ScoreErrorRegistry
 
   check:
     name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}
