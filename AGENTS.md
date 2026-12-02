@@ -22,5 +22,5 @@
 - GF-04 direct arithmetic errors = `tools/direct_error_registry.py`; seven auxiliary nearest/total/mean/finalizer/safety/underflow/score bounds and three exact witness types. Run `python3 tools/test-direct-error-gate.py --project ../genefunnel-publication`; CI runs `DirectErrorRegistry`. Contract and numeric-domain/native limits = publication `verification/DIRECT-ERROR.md`. Preserve all previous grading and witness policies.
 - Package source/build outputs stay separate; `.checks/` = disposable verification, `.artifacts/legacy/` = preserved local artifacts, both ignored.
 - Preserve independently buildable package repositories; keep their references package-facing. README owns boundary rationale.
-- Git: local-repo commands + normal pushes yours; commit + push completed changes by default. Configured CI is not evidence of a hosted pass.
+- Git: commit completed work on the session's starting branch by default (`main` included). Push directly to the configured remote; if the remote branch has advanced and rejects the push, run `git pull --rebase` and push again. Configured CI is not evidence of a hosted pass.
 - Word review formatter = `uv run tools/prepare-manuscript-docx.py <rendered.docx> <review.docx> --project <genefunnel|imputefinder>`; README owns commands + review-copy handling; content invariants + full-page visual QA required.
