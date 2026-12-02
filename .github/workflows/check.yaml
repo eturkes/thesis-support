@@ -47,6 +47,7 @@ jobs:
           python3 tools/test-rounded-output-gate.py RoundedOutputRegistry
           python3 tools/test-score-error-gate.py ScoreErrorRegistry
           python3 tools/test-mean-underflow-gate.py MeanUnderflowRegistry
+          python3 tools/test-direct-error-gate.py DirectErrorRegistry
 
   check:
     name: ${{ matrix.package }} / ${{ matrix.config.os }} / R ${{ matrix.config.r }}
