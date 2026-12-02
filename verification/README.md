@@ -130,6 +130,12 @@ The occurring upper cap supplies the below-count bound. No native error constant
 The contract is in `genefunnel-publication/verification/SCORE-ERROR.md`; run `python3 tools/test-score-error-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
 ImputeFinder's `IF-01` remains planned. Neither obligation changes package defaults.
 
+Six theorems in `tools/mean_underflow_registry.py` separately certify a finite-binary64 mean-underflow model.
+They derive exact nonnegative accumulation below the normal boundary, guarded mean-underflow bounds, zero-only selection, and exact statistics/score correspondence.
+No exact-sum premise is assumed. Native long-double/compiler behavior, final score rounding, and dense/sparse source correspondence remain outside the proof.
+The contract is in `genefunnel-publication/verification/MEAN-UNDERFLOW.md`; run `python3 tools/test-mean-underflow-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
+The primary ledger and human approval state remain unchanged.
+
 ## Proof and execution trust boundary
 
 The proof gate must check every exported correctness theorem, not merely build an empty project.
@@ -180,7 +186,7 @@ The mutation suite preserves missing/admitted-proof, false-precondition, custom-
 It also rejects missing or weakened GF-02/GF-03 claims, non-theorem declarations, incorrect examples, and eleven altered observation-policy implementations.
 The independent observation specification cannot import implementation or proof modules.
 Requiring proofs for ImputeFinder, alone or with GeneFunnel, must still fail.
-CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, five neighbor-registry tests, five nearest-even-rounding-registry tests, five word-coverage-registry tests, five rounded-cell-registry tests, five rounded-output-registry tests, and five score-error-registry tests without Lean.
+CI runs 11 scaffold tests, 15 primary registry/parser tests, three mean-registry tests, three coverage-registry tests, four binary64-registry tests, four encoding-registry tests, four count-registry tests, five local-rounding-registry tests, five neighbor-registry tests, five nearest-even-rounding-registry tests, five word-coverage-registry tests, five rounded-cell-registry tests, five rounded-output-registry tests, five score-error-registry tests, and six mean-underflow-registry tests without Lean.
 This configuration is not evidence of a hosted proof pass.
 
 Render current HTML drafts from existing results, without replacing Word review copies or regenerating scientific evidence:

@@ -21,6 +21,7 @@ from word_coverage_registry import WORD_COVERAGE_TYPES
 from rounded_cells_registry import ROUNDED_CELLS_TYPES
 from rounded_output_registry import ROUNDED_OUTPUT_TYPES
 from score_error_registry import SCORE_ERROR_TYPES
+from mean_underflow_registry import MEAN_UNDERFLOW_TYPES
 
 TOOLCHAIN = "leanprover/lean4:v4.34.1"
 MATHLIB_REV = "d13f23b723b8a846827a245b89c10fc7d3f11612"
@@ -64,7 +65,7 @@ GF02_TYPES = {
         "GeneFunnel.Spec.score (List.zipWith (fun x y => t * x + (1 - t) * y) xs ys)",
 }
 THEOREM_TYPES = GF01_TYPES | GF02_TYPES | GF03_TYPES
-ALL_THEOREM_TYPES = THEOREM_TYPES | SUPPORTING_TYPES | COVERAGE_TYPES | BINARY64_TYPES | ENCODING_TYPES | COUNT_TYPES | LOCAL_ROUNDING_TYPES | NEIGHBOR_TYPES | ROUNDING_TYPES | WORD_COVERAGE_TYPES | ROUNDED_CELLS_TYPES | ROUNDED_OUTPUT_TYPES | SCORE_ERROR_TYPES
+ALL_THEOREM_TYPES = THEOREM_TYPES | SUPPORTING_TYPES | COVERAGE_TYPES | BINARY64_TYPES | ENCODING_TYPES | COUNT_TYPES | LOCAL_ROUNDING_TYPES | NEIGHBOR_TYPES | ROUNDING_TYPES | WORD_COVERAGE_TYPES | ROUNDED_CELLS_TYPES | ROUNDED_OUTPUT_TYPES | SCORE_ERROR_TYPES | MEAN_UNDERFLOW_TYPES
 OBLIGATION_THEOREMS = {"GF-01": list(GF01_TYPES), "GF-02": list(GF02_TYPES), "GF-03": list(GF03_TYPES)}
 EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property_checks",
             "GeneFunnel.Examples.observation_checks", "GeneFunnel.Examples.validation_checks",
@@ -80,9 +81,10 @@ EXAMPLES = ["GeneFunnel.Examples.boundary_checks", "GeneFunnel.Examples.property
             "GeneFunnel.RoundedCells.policy_checks", "GeneFunnel.RoundedOutput.validation_checks",
             "GeneFunnel.RoundedOutput.output_checks", "GeneFunnel.RoundedOutput.rounding_checks",
             "GeneFunnel.ScoreError.classification_checks", "GeneFunnel.ScoreError.stability_checks",
-            "GeneFunnel.ScoreError.budget_checks"]
-MODULES = ["Spec", "ScoreErrorSpec", "ObservationSpec", "CoverageSpec", "Binary64Spec", "Binary64EncodingSpec", "CountSpec", "LocalRoundingSpec", "NeighborSpec", "RoundingSpec", "WordCoverageSpec", "RoundedCellsSpec", "RoundedOutputSpec",
-           "Impl.Kernel", "Impl.Observation", "Impl.Numerical", "Impl.ScoreError", "Impl.Coverage", "Impl.Binary64Encoding", "Impl.CountConversion", "Impl.LocalRounding", "Impl.Neighbors", "Impl.Rounding", "Impl.WordCoverage", "Impl.RoundedCells", "Impl.RoundedOutput",
+            "GeneFunnel.ScoreError.budget_checks", "GeneFunnel.MeanUnderflow.lattice_checks",
+            "GeneFunnel.MeanUnderflow.branch_checks", "GeneFunnel.MeanUnderflow.boundary_checks"]
+MODULES = ["Spec", "ScoreErrorSpec", "ObservationSpec", "CoverageSpec", "Binary64Spec", "MeanUnderflowSpec", "Binary64EncodingSpec", "CountSpec", "LocalRoundingSpec", "NeighborSpec", "RoundingSpec", "WordCoverageSpec", "RoundedCellsSpec", "RoundedOutputSpec",
+           "Impl.Kernel", "Impl.Observation", "Impl.Numerical", "Impl.ScoreError", "Impl.MeanUnderflow", "Impl.Coverage", "Impl.Binary64Encoding", "Impl.CountConversion", "Impl.LocalRounding", "Impl.Neighbors", "Impl.Rounding", "Impl.WordCoverage", "Impl.RoundedCells", "Impl.RoundedOutput",
            "Proof.Equivalence", "Proof.Properties", "Proof.Observation", "Proof.Numerical",
            "Proof.ScoreError", "Proof.ScoreErrorExamples",
            "Proof.NumericalExamples", "Proof.Coverage", "Proof.CoverageExamples",
@@ -90,7 +92,7 @@ MODULES = ["Spec", "ScoreErrorSpec", "ObservationSpec", "CoverageSpec", "Binary6
            "Proof.Binary64EncodingExamples", "Proof.CountConversion", "Proof.CountExamples",
            "Proof.LocalRounding", "Proof.LocalRoundingExamples", "Proof.Neighbors",
            "Proof.NeighborExamples", "Proof.Rounding", "Proof.RoundingExamples", "Proof.WordCoverage",
-           "Proof.WordCoverageExamples", "Claims", "Proof.RoundedCells", "Proof.RoundedCellsExamples", "Proof.RoundedOutput", "Proof.RoundedOutputExamples", "Examples"]
+           "Proof.WordCoverageExamples", "Claims", "Proof.RoundedCells", "Proof.RoundedCellsExamples", "Proof.RoundedOutput", "Proof.RoundedOutputExamples", "Proof.MeanUnderflow", "Proof.MeanUnderflowExamples", "Examples"]
 FLAGS = ["--trust=0", "-DautoImplicit=false", "-DwarningAsError=true"]
 REPLAY = ["leanchecker", "--fresh", "Examples"]
 
@@ -158,6 +160,12 @@ def source_snapshot(root: Path) -> dict[str, bytes]:
                                     or (name == "RoundedCellsSpec.lean"
                                         and item in ("ObservationSpec", "WordCoverageSpec"))
                                     or (name == "RoundedOutputSpec.lean" and item == "RoundedCellsSpec"))
+                                    for item in imports),
+                    f"{name} must import only independent pinned specification dependencies")
+        if name == "MeanUnderflowSpec.lean":
+            imports = re.findall(r"(?m)^import\s+([^\n]+)", text)
+            require(imports and all(len(item.split()) == 1 and
+                                    (item in ("Spec", "Binary64Spec") or item.startswith("Mathlib."))
                                     for item in imports),
                     f"{name} must import only independent pinned specification dependencies")
     return sources
@@ -245,7 +253,7 @@ def check_proofs(project: Path) -> dict:
     # A receipt records this invocation; the gate never accepts a previous receipt as proof.
     hashes = {name: hashlib.sha256(content).hexdigest() for name, content in sources.items()}
     report = {
-        "scope": "GF-01/GF-02/GF-03 exact model plus supporting bounded-mean invariants, conditional coverage refinement, finite-binary64 nearest-rounding coverage, binary64 word decoding, scalar floor/count conversion, operand-local rounding, executable binary64 neighbor search, executable nearest-even rounding with local threshold composition, validated word-level coverage, rounded cell composition with exact rational scores, validated whole-call rounded output, and conditional score-error budgets; human approval and GF-04 production refinement pending",
+        "scope": "GF-01/GF-02/GF-03 exact model plus supporting bounded-mean invariants, conditional coverage refinement, finite-binary64 nearest-rounding coverage, binary64 word decoding, scalar floor/count conversion, operand-local rounding, executable binary64 neighbor search, executable nearest-even rounding with local threshold composition, validated word-level coverage, rounded cell composition with exact rational scores, validated whole-call rounded output, conditional score-error budgets, and conditional binary64 mean-underflow classification; human approval and GF-04 production refinement pending",
         "toolchain": TOOLCHAIN, "lean_version": version, "lean_flags": FLAGS,
         "kernel_replay": REPLAY, "obligations": OBLIGATION_THEOREMS,
         "dependencies": pins, "source_sha256": hashes,
@@ -277,6 +285,8 @@ def check_proofs(project: Path) -> dict:
             Path(__file__).with_name("rounded_output_registry.py").read_bytes()).hexdigest(),
         "score_error_registry_sha256": hashlib.sha256(
             Path(__file__).with_name("score_error_registry.py").read_bytes()).hexdigest(),
+        "mean_underflow_registry_sha256": hashlib.sha256(
+            Path(__file__).with_name("mean_underflow_registry.py").read_bytes()).hexdigest(),
         "audit_sha256": hashlib.sha256(audit.encode()).hexdigest(),
         "theorems": {name: axioms[name] for name in THEOREM_TYPES},
         "supporting_theorems": {name: axioms[name] for name in SUPPORTING_TYPES},
@@ -291,6 +301,7 @@ def check_proofs(project: Path) -> dict:
         "rounded_cells_theorems": {name: axioms[name] for name in ROUNDED_CELLS_TYPES},
         "rounded_output_theorems": {name: axioms[name] for name in ROUNDED_OUTPUT_TYPES},
         "score_error_theorems": {name: axioms[name] for name in SCORE_ERROR_TYPES},
+        "mean_underflow_theorems": {name: axioms[name] for name in MEAN_UNDERFLOW_TYPES},
         "examples": {name: axioms[name] for name in EXAMPLES},
     }
     output_dir = project / ".checks"
