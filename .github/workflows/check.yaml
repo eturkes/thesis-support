@@ -105,7 +105,9 @@ jobs:
         run: |
           if (file.exists("src/RcppExports.cpp")) Rcpp::compileAttributes()
           roxygen2::roxygenise()
-          status <- system2("git", c("diff", "--exit-code", "--",
+          # roxygen2 writes its own version into DESCRIPTION → a patch release alone ≠ stale generated source.
+          status <- system2("git", c("diff", "--exit-code",
+              shQuote("--ignore-matching-lines=^Config/roxygen2/version: "), "--",
               "DESCRIPTION", "NAMESPACE", "man", "R/RcppExports.R",
               "src/RcppExports.cpp"))
           stopifnot(status == 0L)
