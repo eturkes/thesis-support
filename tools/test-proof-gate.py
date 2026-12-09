@@ -5,6 +5,7 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -27,7 +28,28 @@ def backend():
     return importlib.import_module("proof_backend")
 
 
+def rejection_pattern(root, name):
+    """Audit, or the compile of a later module that uses the claim: a changed claim fails there first."""
+    modules = backend().MODULES
+    short = re.escape(name.rsplit(".", 1)[1])
+    users = []
+    for module in modules[modules.index("Claims") + 1:]:
+        path = module.replace(".", "/") + ".lean"
+        text = (root / "verification" / path).read_text()
+        if re.search(r"(?m)^import Claims$", text) and re.search(rf"\b{short}\b", text):
+            users.append(re.escape(path))
+    return "|".join(["Audit", *users])
+
+
 class AuditParser(unittest.TestCase):
+    def test_failure_message_keeps_early_errors(self):
+        # Lean prints an audit error ahead of the long axiom listing; the message must keep it.
+        # The command line echoes into the message: assemble the error text at runtime.
+        script = ("print('Audit.lean:5:0: error: Missing theorem ' + 'declaration: X'); "
+                  "print('x' * 20000); raise SystemExit(1)")
+        with self.assertRaisesRegex(ValueError, "Missing theorem declaration: X"):
+            backend().run([sys.executable, "-c", script], Path.cwd())
+
     def test_allowlisted_axioms(self):
         b = backend()
         result = b.parse_axioms("'Claim' depends on axioms: [propext, Classical.choice, Quot.sound]", ["Claim"])
@@ -172,6 +194,15 @@ class RealProofControls(unittest.TestCase):
     def check(self):
         return self.b.check_proofs(self.root)
 
+    def rejected(self, name):
+        with self.assertRaisesRegex(ValueError, rejection_pattern(self.root, name)) as rejection:
+            self.check()
+        # A timeout or a killed process names the module too; neither is mutation evidence.
+        message = str(rejection.exception)
+        self.assertFalse(message.startswith("Cannot run "), message)
+        if message.startswith("Proof command failed ("):
+            self.assertRegex(message, r"^Proof command failed \(1\):")
+
     def test_clean_proof(self):
         result = self.check()
         self.assertEqual(list(result["theorems"]), list(self.b.THEOREM_TYPES))
@@ -225,8 +256,7 @@ class RealProofControls(unittest.TestCase):
                 short = name.rsplit(".", 1)[1]
                 self.replace("Claims.lean", f"theorem {short}", f"theorem renamed_{short}")
                 try:
-                    with self.assertRaisesRegex(ValueError, "Audit"):
-                        self.check()
+                    self.rejected(name)
                 finally:
                     (self.root / "verification/Claims.lean").write_text(source)
 
@@ -238,8 +268,7 @@ class RealProofControls(unittest.TestCase):
                 self.replace("Claims.lean", f"theorem {short} (",
                              f"theorem {short} (_extra : False) (")
                 try:
-                    with self.assertRaisesRegex(ValueError, "Audit"):
-                        self.check()
+                    self.rejected(name)
                 finally:
                     (self.root / "verification/Claims.lean").write_text(source)
 
@@ -265,8 +294,7 @@ class RealProofControls(unittest.TestCase):
                 short = name.rsplit(".", 1)[1]
                 self.replace("Claims.lean", f"theorem {short}", f"theorem renamed_{short}")
                 try:
-                    with self.assertRaisesRegex(ValueError, "Audit"):
-                        self.check()
+                    self.rejected(name)
                 finally:
                     (self.root / "verification/Claims.lean").write_text(source)
 
@@ -278,8 +306,7 @@ class RealProofControls(unittest.TestCase):
                 self.replace("Claims.lean", f"theorem {short} (",
                              f"theorem {short} (_extra : False) (")
                 try:
-                    with self.assertRaisesRegex(ValueError, "Audit"):
-                        self.check()
+                    self.rejected(name)
                 finally:
                     (self.root / "verification/Claims.lean").write_text(source)
 

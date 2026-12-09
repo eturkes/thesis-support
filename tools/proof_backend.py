@@ -111,9 +111,13 @@ def run(command: list[str], cwd: Path, env: dict | None = None, timeout: int = 1
                                 text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise ValueError(f"Cannot run {command[0]}: {error}") from error
-    require(result.returncode == 0,
-            f"Proof command failed ({result.returncode}): {' '.join(command)}\n"
-            f"{result.stdout[-8000:]}{result.stderr[-4000:]}")
+    if result.returncode:
+        # Lean prints each error at its source position, ahead of later output such as the
+        # audit's axiom listing, so the tail alone can drop the cause.
+        errors = [line for line in result.stdout.splitlines() if ": error" in line][:40]
+        raise ValueError(f"Proof command failed ({result.returncode}): {' '.join(command)}\n"
+                         + "".join(f"{line}\n" for line in errors)
+                         + f"{result.stdout[-8000:]}{result.stderr[-4000:]}")
     return result.stdout
 
 
