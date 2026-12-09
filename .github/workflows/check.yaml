@@ -92,9 +92,14 @@ jobs:
         with:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
+      # setup-r-dependencies leaves .github/ in its working directory, and check-package.R's boundary
+      # gate rejects any non-package entry in the checkout → resolve dependencies from a DESCRIPTION copy.
+      - name: Stage the dependency manifest outside the package checkout
+        shell: bash
+        run: mkdir r-deps && cp "$PACKAGE_DIR/DESCRIPTION" r-deps/
       - uses: r-lib/actions/setup-r-dependencies@465b7d8e732ca3921382b1674c59bada9cbf3399 # v2
         with:
-          working-directory: ${{ matrix.package }}
+          working-directory: r-deps
           extra-packages: |
             any::roxygen2
             bioc::BiocCheck
