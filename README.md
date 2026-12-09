@@ -93,7 +93,7 @@ The original research outputs remain untouched; logs and disposable copies remai
 CI lives in `.github/workflows/check.yaml`. It checks separately cloned software repositories.
 Run the workflow manually with separate software revisions, or use the package `main` branches by default.
 Package pushes do not trigger this support repository's workflow.
-The support repository must be published before hosted CI is available.
+The support repository is public. GitHub Actions runs this workflow on each push and pull request.
 
 ## Collaborator Word drafts
 
