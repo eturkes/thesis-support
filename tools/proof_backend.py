@@ -24,8 +24,8 @@ from score_error_registry import SCORE_ERROR_TYPES
 from mean_underflow_registry import MEAN_UNDERFLOW_TYPES
 from direct_error_registry import DIRECT_ERROR_TYPES, DIRECT_ERROR_WITNESS_TYPES
 
-TOOLCHAIN = "leanprover/lean4:v4.34.1"
-MATHLIB_REV = "d13f23b723b8a846827a245b89c10fc7d3f11612"
+TOOLCHAIN = "leanprover/lean4:v4.35.0"
+MATHLIB_REV = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 ALLOWLIST = {"propext", "Classical.choice", "Quot.sound"}
 GF01_TYPES = {
     "GeneFunnel.Claims.exact_score_eq_spec":
@@ -238,7 +238,7 @@ def check_proofs(project: Path) -> dict:
     paths, pins = dependency_paths(root, sources)
     command = ["elan", "run", TOOLCHAIN, "lean"]
     version = run(command + ["--version"], root).strip()
-    require(run(command + ["--short-version"], root).strip() == "4.34.1", "Wrong Lean executable")
+    require(run(command + ["--short-version"], root).strip() == "4.35.0", "Wrong Lean executable")
     env = dict(os.environ)
     for key in ("LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT"):
         env.pop(key, None)

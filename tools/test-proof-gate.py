@@ -90,7 +90,7 @@ class ModelLedger(unittest.TestCase):
         self.plan = {
             "schema_version": 2, "package": "genefunnel", "stage": "model_checked",
             "contract": "CONTRACT.md", "human_review": "pending",
-            "proof_toolchain": "leanprover/lean4:v4.34.1",
+            "proof_toolchain": "leanprover/lean4:v4.35.0",
             "checked_theorems": ["GeneFunnel.Claims.exact_score_eq_spec",
                                  "GeneFunnel.Claims.below_mean_count_bound", *GF02_NAMES, *GF03_NAMES],
             "implementation_connection": "unproved", "next_obligation": "GF-04",

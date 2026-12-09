@@ -26,7 +26,7 @@ GeneFunnel pins its bounded-mean production repair separately; supporting invari
 
 ## Small human review, expandable AI proof work
 
-GeneFunnel pins Lean 4.34.1 and Mathlib revision `d13f23b723b8a846827a245b89c10fc7d3f11612`.
+GeneFunnel pins Lean 4.35.0 and Mathlib revision `56a005855ea17e0b0958f73ec801ae140b0a1679` (Mathlib `v4.35.0`, the FVA pin).
 Its lockfile pins all transitive dependencies. ImputeFinder requires no proof-tool installation at its scaffold stage.
 Use this layout inside each publication's `verification/` directory:
 
