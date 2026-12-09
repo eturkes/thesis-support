@@ -132,14 +132,14 @@ ImputeFinder's `IF-01` remains planned. Neither obligation changes package defau
 
 Six theorems in `tools/mean_underflow_registry.py` separately certify a finite-binary64 mean-underflow model.
 They derive exact nonnegative accumulation below the normal boundary, guarded mean-underflow bounds, zero-only selection, and exact statistics/score correspondence.
-No exact-sum premise is assumed. Native long-double/compiler behavior, final score rounding, and dense/sparse source correspondence remain outside the proof.
+No exact-sum premise is assumed. Native compiler behavior, final score rounding, and dense/sparse source correspondence remain outside the proof.
 The contract is in `genefunnel-publication/verification/MEAN-UNDERFLOW.md`; run `python3 tools/test-mean-underflow-gate.py --project ../genefunnel-publication` alongside earlier registry controls.
 The primary ledger and human approval state remain unchanged.
 
 Seven theorems in `tools/direct_error_registry.py` derive concrete absolute-error budgets for bounded unscaled binary64 arithmetic.
 They cover primitive nearest rounding, source-order accumulation, the rounded mean, five-operation finalization, an optional input-only guard, and ordinary/underflow score composition.
 Three new witness statements receive exact-type checks in addition to the existing kind/axiom audit; all earlier witness policies remain unchanged.
-The core numeric domains are broader than the optional static guard. No native long-double, scaling/fallback, source correspondence, or full-GF-04 claim follows.
+The core numeric domains are broader than the optional static guard. No native-code, scaling/fallback, source correspondence, or full-GF-04 claim follows.
 The contract is `genefunnel-publication/verification/DIRECT-ERROR.md`; run `python3 tools/test-direct-error-gate.py --project ../genefunnel-publication` alongside the earlier required controls.
 
 ## Proof and execution trust boundary
